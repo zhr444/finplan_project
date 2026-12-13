@@ -1,0 +1,3351 @@
+<!DOCTYPE html>
+<html lang="ru" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ФинПлан — macOS 27 Liquid Glass Бюджет</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    :root {
+      --glass-bg: rgba(255, 255, 255, 0.56);
+      --glass-bg-strong: rgba(255, 255, 255, 0.80);
+      --glass-bg-subtle: rgba(255, 255, 255, 0.40);
+      --glass-border: rgba(255, 255, 255, 0.68);
+      --glass-highlight: rgba(255, 255, 255, 0.88);
+      --glass-shadow: 0 18px 45px -18px rgba(15, 23, 42, 0.16), 0 4px 14px -4px rgba(15, 23, 42, 0.06);
+      --glass-pill-active: rgba(255, 255, 255, 0.94);
+    }
+
+    .dark {
+      --glass-bg: rgba(26, 30, 44, 0.52);
+      --glass-bg-strong: rgba(30, 35, 52, 0.82);
+      --glass-bg-subtle: rgba(255, 255, 255, 0.06);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --glass-highlight: rgba(255, 255, 255, 0.24);
+      --glass-shadow: 0 22px 54px -18px rgba(0, 0, 0, 0.65), 0 6px 18px -6px rgba(0, 0, 0, 0.4);
+      --glass-pill-active: rgba(255, 255, 255, 0.18);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "tnum" on, "lnum" on;
+      background-attachment: fixed;
+      background-color: #e8eef8;
+      background-image:
+        radial-gradient(at 12% 10%, rgba(147, 197, 253, 0.58) 0px, transparent 48%),
+        radial-gradient(at 88% 12%, rgba(196, 181, 253, 0.52) 0px, transparent 46%),
+        radial-gradient(at 78% 86%, rgba(167, 243, 208, 0.48) 0px, transparent 50%),
+        radial-gradient(at 18% 85%, rgba(253, 186, 116, 0.34) 0px, transparent 48%),
+        linear-gradient(145deg, #eef4fc 0%, #e4ecfa 50%, #edf2fb 100%);
+    }
+
+    html.dark body {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(at 12% 10%, rgba(56, 189, 248, 0.22) 0px, transparent 46%),
+        radial-gradient(at 88% 14%, rgba(139, 92, 246, 0.26) 0px, transparent 48%),
+        radial-gradient(at 80% 88%, rgba(16, 185, 129, 0.18) 0px, transparent 50%),
+        radial-gradient(at 16% 84%, rgba(236, 72, 153, 0.16) 0px, transparent 46%),
+        linear-gradient(145deg, #090d18 0%, #0d1324 52%, #0a0f1c 100%);
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(28px) saturate(185%);
+      -webkit-backdrop-filter: blur(28px) saturate(185%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight), var(--glass-shadow);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, background-color 0.22s ease;
+    }
+
+    .glass-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(36px) saturate(200%);
+      -webkit-backdrop-filter: blur(36px) saturate(200%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight), 0 28px 64px -18px rgba(15, 23, 42, 0.32);
+    }
+
+    .glass-subcard {
+      background: var(--glass-bg-subtle);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .glass-pill-track {
+      background: rgba(15, 23, 42, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    .dark .glass-pill-track {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      background: var(--glass-pill-active);
+      color: #0f172a;
+      box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .dark .tab-btn[aria-selected="true"] {
+      background: var(--glass-pill-active);
+      color: #ffffff;
+      box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .glass-btn {
+      background: var(--glass-bg-subtle);
+      border: 1px solid var(--glass-border);
+      box-shadow: inset 0 1px 0 var(--glass-highlight);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-btn:hover {
+      background: var(--glass-bg-strong);
+      transform: translateY(-1px);
+    }
+
+    .glass-primary-btn {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 8px 20px -6px rgba(37, 99, 235, 0.55);
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .glass-primary-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+    }
+    .glass-primary-btn:active {
+      transform: scale(0.98);
+    }
+
+    .glass-input {
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .dark .glass-input {
+      background: rgba(15, 23, 42, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-backdrop {
+      background-color: rgba(10, 15, 28, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: fadeSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Scrolling currency ticker */
+    .ticker-viewport {
+      overflow: hidden;
+      mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 28px, black calc(100% - 28px), transparent);
+    }
+    .ticker-track {
+      display: flex;
+      width: max-content;
+      gap: 1.5rem;
+      animation: tickerScroll 30s linear infinite;
+    }
+    .ticker-viewport:hover .ticker-track {
+      animation-play-state: paused;
+    }
+    @keyframes tickerScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Privacy Mode (blur monetary amounts) */
+    .money-sensitive {
+      transition: filter 0.22s ease;
+    }
+    body.privacy-mode .money-sensitive {
+      filter: blur(7px);
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-300 pb-12">
+  <!-- Floating macOS 27 Liquid Glass Toolbar -->
+  <div class="sticky top-0 z-30 pt-3 px-3 sm:px-6 lg:px-8">
+    <header class="max-w-7xl mx-auto glass-panel rounded-[26px] px-4 sm:px-5 py-2.5">
+      <div class="flex items-center justify-between gap-2.5">
+        <!-- Left: macOS Traffic Lights + App Brand -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="hidden xl:flex items-center gap-1.5 pr-0.5" aria-hidden="true">
+            <span class="w-3 h-3 rounded-full bg-[#ff5f57] shadow-inner border border-black/10"></span>
+            <span class="w-3 h-3 rounded-full bg-[#febc2e] shadow-inner border border-black/10"></span>
+            <span class="w-3 h-3 rounded-full bg-[#28c840] shadow-inner border border-black/10"></span>
+          </div>
+          <div class="w-9 h-9 rounded-[14px] bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 text-white flex items-center justify-center shadow-md border border-white/40 shrink-0">
+            <i data-lucide="wallet" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight whitespace-nowrap">ФинПлан</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden 2xl:block whitespace-nowrap">Бюджет · macOS 27</p>
+          </div>
+        </div>
+
+        <!-- Center: Liquid Glass Segmented Pill Nav (Desktop) -->
+        <nav class="hidden lg:flex items-center glass-pill-track p-1 rounded-full gap-0.5" role="tablist">
+          <button type="button" data-tab="overview" role="tab" aria-selected="true" class="tab-btn px-3 py-1.5 rounded-full text-xs xl:text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i>
+            Обзор
+          </button>
+          <button type="button" data-tab="transactions" role="tab" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-full text-xs xl:text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+            Операции
+          </button>
+          <button type="button" data-tab="subscriptions" role="tab" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-full text-xs xl:text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+            Подписки
+          </button>
+          <button type="button" data-tab="credits" role="tab" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-full text-xs xl:text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+            Кредиты
+          </button>
+          <button type="button" data-tab="planning" role="tab" aria-selected="false" class="tab-btn px-3 py-1.5 rounded-full text-xs xl:text-[13px] font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all flex items-center gap-1.5 whitespace-nowrap">
+            <i data-lucide="target" class="w-3.5 h-3.5"></i>
+            Планы
+          </button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" id="openConverterBtn" title="Конвертер валют и курсы" class="glass-btn w-9 2xl:w-auto 2xl:px-3 h-9 rounded-full flex items-center justify-center gap-1.5 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-200">
+            <i data-lucide="coins" class="w-4 h-4 text-blue-600 dark:text-blue-400"></i>
+            <span class="hidden 2xl:inline">Конвертер</span>
+          </button>
+
+          <select id="currencySelect" aria-label="Базовая валюта итогов" title="Базовая валюта для итогов и графиков (валюта отдельных операций сохраняется)" class="glass-btn text-xs sm:text-sm font-semibold rounded-full px-2.5 sm:px-3 h-9 focus:outline-none focus:ring-2 focus:ring-blue-500/60 cursor-pointer text-slate-800 dark:text-slate-100"></select>
+
+          <button type="button" id="openDataModalBtn" title="Экспорт, импорт и пример данных" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <i data-lucide="database" class="w-4 h-4"></i>
+          </button>
+
+          <button type="button" id="privacyToggleBtn" title="Режим приватности (скрыть/показать суммы)" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <i data-lucide="eye" id="privacyIconOn" class="w-4 h-4"></i>
+            <i data-lucide="eye-off" id="privacyIconOff" class="w-4 h-4 hidden"></i>
+          </button>
+
+          <button type="button" id="themeToggleBtn" title="Сменить тему" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center text-slate-700 dark:text-slate-200">
+            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+            <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          </button>
+
+          <button type="button" id="openAddTxBtn" class="glass-primary-btn px-3 sm:px-4 h-9 rounded-full text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Операция</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Tabs -->
+      <div class="lg:hidden mt-2.5 pt-2 border-t border-white/30 dark:border-white/10 flex items-center glass-pill-track p-1 rounded-full gap-0.5 overflow-x-auto custom-scroll">
+        <button type="button" data-tab="overview" aria-selected="true" class="tab-btn flex-1 min-w-fit px-2.5 py-1.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all whitespace-nowrap">
+          <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i> Обзор
+        </button>
+        <button type="button" data-tab="transactions" aria-selected="false" class="tab-btn flex-1 min-w-fit px-2.5 py-1.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all whitespace-nowrap">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i> Операции
+        </button>
+        <button type="button" data-tab="subscriptions" aria-selected="false" class="tab-btn flex-1 min-w-fit px-2.5 py-1.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all whitespace-nowrap">
+          <i data-lucide="repeat" class="w-3.5 h-3.5"></i> Подписки
+        </button>
+        <button type="button" data-tab="credits" aria-selected="false" class="tab-btn flex-1 min-w-fit px-2.5 py-1.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all whitespace-nowrap">
+          <i data-lucide="credit-card" class="w-3.5 h-3.5"></i> Кредиты
+        </button>
+        <button type="button" data-tab="planning" aria-selected="false" class="tab-btn flex-1 min-w-fit px-2.5 py-1.5 rounded-full text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center justify-center gap-1 transition-all whitespace-nowrap">
+          <i data-lucide="target" class="w-3.5 h-3.5"></i> Планы
+        </button>
+      </div>
+    </header>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-5 space-y-5">
+    <!-- macOS 27 Status Strip: Live Date/Time + Scrolling Currency Ticker + Daily Budget -->
+    <div class="glass-panel rounded-[22px] px-3.5 sm:px-4 py-2.5 flex flex-col lg:flex-row lg:items-center gap-2.5 sm:gap-3">
+      <!-- Live Date & Clock -->
+      <div class="flex items-center justify-between lg:justify-start gap-2.5 shrink-0">
+        <div class="glass-subcard px-3 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold tabular-nums">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+          <span id="liveDateClock">Загрузка времени...</span>
+        </div>
+        <div class="lg:hidden glass-subcard px-3 py-1.5 rounded-full text-xs font-semibold text-blue-700 dark:text-blue-300 tabular-nums">
+          В день: <span id="dailyBudgetBadgeMobile" class="money-sensitive">0 ₽</span>
+        </div>
+      </div>
+
+      <!-- Scrolling Currency Rates Ticker right next to Converter trigger -->
+      <div class="flex items-center gap-2 flex-1 min-w-0">
+        <button type="button" id="tickerConverterBtn" title="Открыть конвертер валют" class="glass-btn px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 shrink-0 flex items-center gap-1">
+          <i data-lucide="trending-up" class="w-3 h-3"></i> Курсы
+        </button>
+        <div id="ratesTickerViewport" title="Нажмите, чтобы открыть конвертер валют" class="ticker-viewport flex-1 min-w-0 cursor-pointer py-0.5">
+          <div id="ratesTickerTrack" class="ticker-track text-xs font-semibold text-slate-700 dark:text-slate-200 tabular-nums"></div>
+        </div>
+      </div>
+
+      <!-- Daily Safe-to-Spend Badge (Desktop) -->
+      <div class="hidden lg:flex items-center gap-1.5 glass-subcard px-3 py-1.5 rounded-full text-xs font-semibold text-blue-700 dark:text-blue-300 shrink-0 tabular-nums" title="Безопасный дневной бюджет из чистого остатка до конца месяца">
+        <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-500"></i>
+        <span>В день:</span>
+        <span id="dailyBudgetBadge" class="money-sensitive">0 ₽</span>
+      </div>
+    </div>
+
+    <!-- Period Bar -->
+    <div id="periodBar" class="glass-panel rounded-[22px] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-1">Период</span>
+        <div class="flex items-center gap-1 flex-wrap glass-pill-track p-1 rounded-full" id="periodButtons">
+          <button type="button" data-period="current_month" class="period-btn px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all">Декабрь 2026</button>
+          <button type="button" data-period="prev_month" class="period-btn px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all">Ноябрь 2026</button>
+          <button type="button" data-period="last_3m" class="period-btn px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all">3 месяца</button>
+          <button type="button" data-period="all" class="period-btn px-3 py-1 rounded-full text-xs sm:text-sm font-medium transition-all">Всё время</button>
+        </div>
+      </div>
+      <div class="text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+        <i data-lucide="calendar" class="w-3.5 h-3.5 opacity-70"></i>
+        <span id="periodSummaryLabel">Показаны операции: Декабрь 2026</span>
+      </div>
+    </div>
+
+    <!-- VIEW 1: OVERVIEW -->
+    <section id="view-overview" class="space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Доходы</span>
+            <span class="w-9 h-9 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 flex items-center justify-center">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiIncome" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div id="kpiIncomeDelta" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">0 поступлений</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Расходы</span>
+            <span class="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center">
+              <i data-lucide="trending-down" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiExpense" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div id="kpiExpenseDelta" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">0 трат</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Чистый остаток</span>
+            <span class="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center">
+              <i data-lucide="landmark" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiBalance" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div id="kpiBalanceSub" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Итого в базовой валюте</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Норма сбережений</span>
+            <span class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center">
+              <i data-lucide="piggy-bank" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="kpiSavingsRate" class="mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0%</div>
+          <div id="kpiSavingsSub" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">Ориентир: ≥ 20%</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass-panel rounded-[26px] p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold tracking-tight">Структура расходов</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Доли по категориям (пересчёт в базовую валюту)</p>
+            </div>
+          </div>
+          <div class="relative h-64 w-full">
+            <canvas id="expenseDoughnutChart"></canvas>
+            <div id="doughnutEmpty" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center px-4">
+              <div class="w-12 h-12 rounded-2xl glass-subcard flex items-center justify-center text-slate-400 mb-3">
+                <i data-lucide="pie-chart" class="w-6 h-6"></i>
+              </div>
+              <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Пока нет расходов</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Добавьте первую трату в любой валюте</p>
+            </div>
+          </div>
+          <div id="categoryLegend" class="mt-4 space-y-2 max-h-44 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+
+        <div class="lg:col-span-7 glass-panel rounded-[26px] p-5 flex flex-col">
+          <div class="flex items-center justify-between mb-4 flex-wrap gap-2">
+            <div>
+              <h2 class="text-base font-bold tracking-tight">Доходы, расходы и остаток</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Динамика по месяцам</p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300 glass-subcard px-3 py-1 rounded-full">
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>Доходы</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Расходы</span>
+              <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Остаток</span>
+            </div>
+          </div>
+          <div class="relative h-72 w-full flex-1">
+            <canvas id="monthlyTrendChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-5 glass-panel rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold tracking-tight">Сравнение с прошлым месяцем</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Декабрь vs Ноябрь по категориям</p>
+            </div>
+          </div>
+          <div id="momComparisonList" class="space-y-3"></div>
+        </div>
+
+        <div class="lg:col-span-7 glass-panel rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold tracking-tight">Последние операции</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Каждая операция хранится в своей валюте</p>
+            </div>
+            <button type="button" id="goToAllTxBtn" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-1">
+              Все операции <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="recentTxList" class="divide-y divide-slate-200/50 dark:divide-white/10"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: TRANSACTIONS -->
+    <section id="view-transactions" class="hidden space-y-5">
+      <div class="glass-panel rounded-[26px] p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight">Журнал операций</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Мультивалютный учёт: добавляйте операции в любой валюте без смены всего интерфейса</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="openCategoryModalBtn" class="glass-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5">
+              <i data-lucide="tags" class="w-4 h-4"></i> Категории
+            </button>
+            <button type="button" id="openAddTxBtn2" class="glass-primary-btn px-4 py-2 rounded-full text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i> Добавить операцию
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="txSearchInput" placeholder="Поиск по описанию..." class="glass-input w-full pl-10 pr-3.5 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+          </div>
+          <select id="txTypeFilter" class="glass-input px-3.5 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60">
+            <option value="all" class="text-slate-900">Все типы</option>
+            <option value="expense" class="text-slate-900">Только расходы</option>
+            <option value="income" class="text-slate-900">Только доходы</option>
+          </select>
+          <select id="txCategoryFilter" class="glass-input px-3.5 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60">
+            <option value="all" class="text-slate-900">Все категории</option>
+          </select>
+          <select id="txSortSelect" class="glass-input px-3.5 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60">
+            <option value="date_desc" class="text-slate-900">Сначала новые</option>
+            <option value="date_asc" class="text-slate-900">Сначала старые</option>
+            <option value="amount_desc" class="text-slate-900">Сначала крупные</option>
+            <option value="amount_asc" class="text-slate-900">Сначала мелкие</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-[26px] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-white/40 dark:border-white/10 bg-white/30 dark:bg-white/5 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <th class="py-3.5 px-5 font-semibold">Дата</th>
+                <th class="py-3.5 px-5 font-semibold">Категория</th>
+                <th class="py-3.5 px-5 font-semibold">Описание</th>
+                <th class="py-3.5 px-5 font-semibold text-right">Сумма</th>
+                <th class="py-3.5 px-5 font-semibold text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="txTableBody" class="divide-y divide-slate-200/40 dark:divide-white/10 text-sm"></tbody>
+          </table>
+        </div>
+        <div id="txEmptyState" class="hidden py-14 px-4 text-center">
+          <div class="w-12 h-12 rounded-2xl glass-subcard mx-auto flex items-center justify-center text-slate-400 mb-3">
+            <i data-lucide="receipt" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Список операций пуст</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Нажмите «+ Операция», чтобы внести первый доход или расход в нужной валюте</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: SUBSCRIPTIONS -->
+    <section id="view-subscriptions" class="hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Активных подписок</span>
+            <span class="w-9 h-9 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center">
+              <i data-lucide="repeat" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="subStatCount" class="mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0</div>
+          <div id="subStatPaused" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">все активны</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">В месяц</span>
+            <span class="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center">
+              <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="subStatMonth" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div id="subStatMonthPaused" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">на паузе нет</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">В год</span>
+            <span class="w-9 h-9 rounded-2xl bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/20 flex items-center justify-center">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="subStatYear" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">с учётом всех списаний</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ближайшее списание</span>
+            <span class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center">
+              <i data-lucide="bell-ring" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="subStatNext" class="mt-3 text-2xl sm:text-[26px] font-bold tracking-tight truncate">—</div>
+          <div id="subStatNextName" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 truncate">нет активных</div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-[26px] p-4 sm:p-5 flex flex-wrap items-center gap-2.5">
+        <div class="relative flex-1 min-w-[180px]">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="subSearchInput" placeholder="Поиск по названию или заметке..." class="glass-input w-full pl-10 pr-3.5 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+        </div>
+        <select id="subCatFilter" class="glass-input px-3.5 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60">
+          <option value="all" class="text-slate-900">Все категории</option>
+        </select>
+        <select id="subStatusFilter" class="glass-input px-3.5 py-2 rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60">
+          <option value="all" class="text-slate-900">Все</option>
+          <option value="active" class="text-slate-900">Активные</option>
+          <option value="paused" class="text-slate-900">На паузе</option>
+        </select>
+        <button type="button" id="openSubModalBtnMain" class="glass-primary-btn px-4 py-2 rounded-full text-white text-sm font-semibold flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Добавить
+        </button>
+        <button type="button" id="subExportBtn" title="Скачать резервную копию подписок" class="glass-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i> Экспорт
+        </button>
+        <label title="Загрузить подписки из JSON (TrackSubs)" class="glass-btn px-3.5 py-2 rounded-full text-xs sm:text-sm font-medium flex items-center gap-1.5 cursor-pointer">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i> Импорт
+          <input type="file" id="subImportInput" accept=".json,application/json" class="hidden" />
+        </label>
+      </div>
+
+      <div id="subChartWrap" class="hidden glass-panel rounded-[26px] p-5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-4">Расходы по категориям · в месяц</h2>
+        <div id="subChartBars" class="space-y-3"></div>
+      </div>
+
+      <div id="subCardsList" class="space-y-3"></div>
+
+      <div id="subEmptyState" class="glass-panel rounded-[26px] py-14 px-6 text-center">
+        <div class="text-4xl mb-3">🧾</div>
+        <h3 class="text-base font-bold">Пока нет подписок</h3>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Добавьте первую подписку в любой валюте (или импортируйте JSON из TrackSubs) — итоги автоматически пересчитаются в базовую валюту.</p>
+        <button type="button" id="subEmptyAddBtn" class="mt-4 glass-primary-btn px-5 py-2.5 rounded-full text-white text-sm font-semibold inline-flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Добавить подписку
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 4: CREDITS -->
+    <section id="view-credits" class="hidden space-y-5">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Активных кредитов</span>
+            <span class="w-9 h-9 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 flex items-center justify-center">
+              <i data-lucide="credit-card" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="creditStatCount" class="mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0</div>
+          <div id="creditStatClosed" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">закрытых нет</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Остаток долга</span>
+            <span class="w-9 h-9 rounded-2xl bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 flex items-center justify-center">
+              <i data-lucide="scale" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="creditStatDebt" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div id="creditStatPaidSub" class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">выплачено 0%</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Платёж в месяц</span>
+            <span class="w-9 h-9 rounded-2xl bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/20 flex items-center justify-center">
+              <i data-lucide="calendar-clock" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="creditStatMonthly" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">суммарная нагрузка</div>
+        </div>
+
+        <div class="glass-panel rounded-[24px] p-5 hover:-translate-y-0.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Оставшаяся переплата</span>
+            <span class="w-9 h-9 rounded-2xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/20 flex items-center justify-center">
+              <i data-lucide="percent" class="w-4 h-4"></i>
+            </span>
+          </div>
+          <div id="creditStatInterest" class="money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums">0 ₽</div>
+          <div class="mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">расчёт по процентам</div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-[26px] p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold tracking-tight">Кредитный калькулятор</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Рассчитайте платёж и переплату в нужной валюте или сразу добавьте в свои кредиты</p>
+          </div>
+          <button type="button" id="openCreditModalBtn" class="glass-primary-btn px-4 py-2 rounded-full text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 self-start sm:self-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i> Добавить кредит
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="calcAmount" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Сумма и валюта</label>
+              <div class="flex gap-2">
+                <input type="number" id="calcAmount" value="500000" min="1000" step="10000" class="glass-input flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+                <select id="calcCurrency" aria-label="Валюта расчёта" class="glass-input w-24 px-2.5 py-2.5 rounded-2xl text-sm font-semibold"></select>
+              </div>
+            </div>
+            <div>
+              <label for="calcRate" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Ставка (% годовых)</label>
+              <input type="number" id="calcRate" value="18.5" min="0" max="100" step="0.1" class="glass-input w-full px-4 py-2.5 rounded-2xl text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+            </div>
+            <div>
+              <label for="calcMonths" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Срок (месяцев)</label>
+              <input type="number" id="calcMonths" value="36" min="1" max="360" step="1" class="glass-input w-full px-4 py-2.5 rounded-2xl text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+            </div>
+            <div>
+              <label for="calcType" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Тип платежа</label>
+              <select id="calcType" class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/60">
+                <option value="annuity" class="text-slate-900">Аннуитетный (равные)</option>
+                <option value="diff" class="text-slate-900">Дифференцированный</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 glass-subcard rounded-[22px] p-4 space-y-3">
+            <div class="flex items-baseline justify-between">
+              <span class="text-xs text-slate-500 dark:text-slate-400">Ежемесячный платёж</span>
+              <span id="calcMonthlyOut" class="text-xl font-bold text-blue-600 dark:text-blue-400 tabular-nums">0 ₽</span>
+            </div>
+            <div class="flex items-baseline justify-between text-sm">
+              <span class="text-slate-500 dark:text-slate-400">Переплата по процентам</span>
+              <span id="calcOverpayOut" class="font-bold text-rose-600 dark:text-rose-400 tabular-nums">0 ₽</span>
+            </div>
+            <div class="flex items-baseline justify-between text-sm">
+              <span class="text-slate-500 dark:text-slate-400">Общая сумма выплат</span>
+              <span id="calcTotalOut" class="font-bold tabular-nums">0 ₽</span>
+            </div>
+            <div class="pt-2 border-t border-white/30 dark:border-white/10">
+              <button type="button" id="calcAddToCreditsBtn" class="w-full glass-btn py-2 rounded-full text-xs font-semibold text-blue-700 dark:text-blue-300 flex items-center justify-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Добавить этот расчёт в мои кредиты
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="creditsList" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+      <div id="creditsEmptyState" class="glass-panel rounded-[26px] py-14 px-6 text-center">
+        <div class="text-4xl mb-3">🏦</div>
+        <h3 class="text-base font-bold">Кредитов и рассрочек нет</h3>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-md mx-auto">Добавьте ипотеку, автокредит, потребительский кредит или рассрочку в любой валюте.</p>
+        <button type="button" id="creditsEmptyAddBtn" class="mt-4 glass-primary-btn px-5 py-2.5 rounded-full text-white text-sm font-semibold inline-flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Добавить кредит
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW 5: PLANNING -->
+    <section id="view-planning" class="hidden space-y-5">
+      <div class="glass-panel rounded-[26px] p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div>
+            <h2 class="text-base font-bold tracking-tight">Правило бюджета 50 / 30 / 20</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Сравнение фактических расходов с ориентиром от дохода за выбранный период</p>
+          </div>
+          <span id="ruleIncomeBadge" class="inline-flex items-center px-3.5 py-1 rounded-full text-xs font-semibold glass-subcard text-blue-700 dark:text-blue-300 tabular-nums">
+            База дохода: 0 ₽
+          </span>
+        </div>
+        <div id="rule503020Grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 glass-panel rounded-[26px] p-5">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold tracking-tight">Лимиты по категориям</h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Нажмите на лимит, чтобы задать или изменить его</p>
+            </div>
+          </div>
+          <div id="limitsList" class="space-y-4"></div>
+        </div>
+
+        <div class="lg:col-span-5 glass-panel rounded-[26px] p-5 flex flex-col justify-between gap-4">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h2 class="text-base font-bold tracking-tight">Обязательные платежи</h2>
+                <p id="subsMonthlyTotal" class="text-xs text-slate-500 dark:text-slate-400">Подписки: 0 ₽/мес</p>
+              </div>
+              <button type="button" id="openSubModalBtn" class="glass-btn px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Подписка
+              </button>
+            </div>
+            <div id="subsList" class="space-y-2.5"></div>
+          </div>
+
+          <div class="pt-3 border-t border-white/30 dark:border-white/10 flex items-center justify-between gap-2">
+            <div class="text-xs text-slate-500 dark:text-slate-400">
+              Кредиты: <strong id="planCreditsSummary" class="text-slate-800 dark:text-slate-200 tabular-nums">0 ₽/мес</strong>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="goToSubsTabBtn" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Подписки →</button>
+              <button type="button" id="goToCreditsTabBtn" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">Кредиты →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-panel rounded-[26px] p-5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-bold tracking-tight">Финансовые цели</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Авторасчёт ежемесячного взноса для достижения цели в срок</p>
+          </div>
+          <button type="button" id="openGoalModalBtn" class="glass-primary-btn px-3.5 py-1.5 rounded-full text-white text-xs font-semibold flex items-center gap-1">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Новая цель
+          </button>
+        </div>
+        <div id="goalsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: Currency Converter (macOS 27 Liquid Glass) -->
+  <div id="converterModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-lg w-full p-6 max-h-[92vh] overflow-y-auto custom-scroll space-y-5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-bold tracking-tight flex items-center gap-2">
+            <i data-lucide="coins" class="w-5 h-5 text-blue-600 dark:text-blue-400"></i>
+            Конвертер валют
+          </h3>
+          <p id="ratesStatusText" class="text-xs text-slate-500 dark:text-slate-400">Встроенные ориентировочные курсы</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="refreshRatesBtn" class="glass-btn px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1 text-blue-600 dark:text-blue-400">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Обновить
+          </button>
+          <button type="button" data-close-modal="converterModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Converter Input / Output -->
+      <div class="glass-subcard rounded-[22px] p-4 space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="flex-1">
+            <label for="convAmountInput" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Сумма</label>
+            <input type="number" id="convAmountInput" value="100" step="0.01" min="0" class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-lg font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+          </div>
+          <div class="w-32">
+            <label for="convFromSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Из</label>
+            <select id="convFromSelect" class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm font-bold h-[46px]"></select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <span id="convUnitRate" class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums">1 USD = 96.50 RUB</span>
+          <button type="button" id="convSwapBtn" title="Поменять валюты местами" class="glass-btn w-9 h-9 rounded-full flex items-center justify-center text-blue-600 dark:text-blue-400">
+            <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex-1">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Результат</div>
+            <div id="convResultOutput" class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-lg font-extrabold text-blue-600 dark:text-blue-400 tabular-nums">9 650 ₽</div>
+          </div>
+          <div class="w-32">
+            <label for="convToSelect" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">В</label>
+            <select id="convToSelect" class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm font-bold h-[46px]"></select>
+          </div>
+        </div>
+
+        <div class="pt-2 flex flex-wrap gap-2">
+          <button type="button" id="convCreateTxBtn" class="flex-1 glass-primary-btn py-2 px-4 rounded-full text-white text-xs font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Создать операцию на эту сумму
+          </button>
+        </div>
+      </div>
+
+      <!-- Manual Custom Rate Tweak -->
+      <div class="glass-subcard rounded-[20px] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="text-xs text-slate-600 dark:text-slate-300">
+          Свой курс (<span id="customRateLabel" class="font-bold">1 USD → RUB</span>):
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="number" id="customRateInput" step="0.0001" min="0.0001" class="glass-input w-28 px-3 py-1.5 rounded-xl text-xs font-bold tabular-nums" />
+          <button type="button" id="applyCustomRateBtn" class="glass-btn px-3 py-1.5 rounded-full text-xs font-semibold text-blue-600 dark:text-blue-400">Применить</button>
+        </div>
+      </div>
+
+      <!-- Quick Cross-Rates Grid -->
+      <div>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Быстрый пересчёт в другие валюты</p>
+        <div id="convCrossGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Transaction -->
+  <div id="txModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="txModalTitle" class="text-lg font-bold tracking-tight">Новая операция</h3>
+        <button type="button" data-close-modal="txModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="txForm" class="space-y-4">
+        <input type="hidden" id="txIdInput" />
+        <div class="grid grid-cols-2 gap-1.5 p-1 glass-pill-track rounded-full">
+          <button type="button" data-tx-type="expense" class="tx-type-btn py-2 rounded-full text-sm font-semibold transition-all">Расход</button>
+          <button type="button" data-tx-type="income" class="tx-type-btn py-2 rounded-full text-sm font-semibold transition-all">Доход</button>
+        </div>
+        <input type="hidden" id="txTypeInput" value="expense" />
+
+        <div>
+          <label for="txAmountInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Сумма и валюта операции</label>
+          <div class="flex gap-2">
+            <input type="number" id="txAmountInput" step="0.01" min="0.01" required placeholder="0" class="glass-input flex-1 min-w-0 px-4 py-2.5 rounded-2xl text-base font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+            <select id="txCurrencyInput" aria-label="Валюта операции" class="glass-input w-28 px-2.5 py-2.5 rounded-2xl text-sm font-bold"></select>
+          </div>
+          <div id="txConvertedHint" class="hidden mt-1.5 text-xs text-blue-600 dark:text-blue-400 font-medium tabular-nums"></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="txCategoryInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Категория</label>
+            <select id="txCategoryInput" required class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60"></select>
+          </div>
+          <div>
+            <label for="txDateInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Дата</label>
+            <input type="date" id="txDateInput" required class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+          </div>
+        </div>
+
+        <div>
+          <label for="txNoteInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Описание / комментарий</label>
+          <input type="text" id="txNoteInput" placeholder="Например: Покупка в Steam или продукты" class="glass-input w-full px-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="txModal" class="glass-btn px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300">Отмена</button>
+          <button type="submit" class="glass-primary-btn px-5 py-2 rounded-full text-white text-sm font-semibold">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Categories Manager -->
+  <div id="categoryModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-lg w-full p-6 max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold tracking-tight">Управление категориями</h3>
+        <button type="button" data-close-modal="categoryModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="categoryForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pb-4 border-b border-white/30 dark:border-white/10">
+        <input type="text" id="catNameInput" required placeholder="Название категории" class="glass-input sm:col-span-5 px-3.5 py-2 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+        <select id="catTypeInput" class="glass-input sm:col-span-3 px-2.5 py-2 rounded-2xl text-sm">
+          <option value="expense" class="text-slate-900">Расход</option>
+          <option value="income" class="text-slate-900">Доход</option>
+        </select>
+        <select id="catBucketInput" class="glass-input sm:col-span-2 px-2 py-2 rounded-2xl text-xs">
+          <option value="needs" class="text-slate-900">Нужды</option>
+          <option value="wants" class="text-slate-900">Желания</option>
+          <option value="savings" class="text-slate-900">Копилка</option>
+        </select>
+        <button type="submit" class="glass-primary-btn sm:col-span-2 px-3 py-2 rounded-2xl text-white text-sm font-semibold">+</button>
+      </form>
+      <div id="categoriesList" class="mt-4 space-y-2 overflow-y-auto custom-scroll pr-1 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Subscription -->
+  <div id="subModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="subModalTitle" class="text-lg font-bold tracking-tight">Новая подписка</h3>
+        <button type="button" data-close-modal="subModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="subForm" class="space-y-4">
+        <input type="hidden" id="subIdInput" />
+        <div>
+          <label for="subNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Название</label>
+          <input type="text" id="subNameInput" required maxlength="60" placeholder="Например: Netflix или Яндекс Плюс" class="glass-input w-full px-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+        </div>
+        <div class="grid grid-cols-12 gap-2.5">
+          <div class="col-span-5">
+            <label for="subAmountInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Сумма</label>
+            <input type="number" id="subAmountInput" step="0.01" min="0" required placeholder="0" class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+          </div>
+          <div class="col-span-3">
+            <label for="subCurrencyInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Валюта</label>
+            <select id="subCurrencyInput" class="glass-input w-full px-2 py-2.5 rounded-2xl text-xs font-bold"></select>
+          </div>
+          <div class="col-span-4">
+            <label for="subPeriodInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Период</label>
+            <select id="subPeriodInput" class="glass-input w-full px-2.5 py-2.5 rounded-2xl text-sm">
+              <option value="week" class="text-slate-900">Неделя</option>
+              <option value="month" selected class="text-slate-900">Месяц</option>
+              <option value="year" class="text-slate-900">Год</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="subCategoryInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Категория</label>
+            <select id="subCategoryInput" required class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm"></select>
+          </div>
+          <div>
+            <label for="subNextDateInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Следующее списание</label>
+            <input type="date" id="subNextDateInput" required class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3 pt-0.5">
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" id="subTrialInput" class="w-4 h-4 accent-blue-600 rounded" />
+            <span>Пробный период</span>
+          </label>
+          <label class="flex items-center gap-2 text-sm cursor-pointer">
+            <input type="checkbox" id="subActiveInput" checked class="w-4 h-4 accent-blue-600 rounded" />
+            <span>Активна</span>
+          </label>
+        </div>
+        <div>
+          <label for="subNotesInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Заметка (необязательно)</label>
+          <textarea id="subNotesInput" rows="2" maxlength="200" placeholder="На чьей карте, когда отменить и т.д." class="glass-input w-full px-3.5 py-2 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60"></textarea>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="subModal" class="glass-btn px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300">Отмена</button>
+          <button type="submit" class="glass-primary-btn px-5 py-2 rounded-full text-white text-sm font-semibold">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Add / Edit Credit -->
+  <div id="creditModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-md w-full p-6 max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="creditModalTitle" class="text-lg font-bold tracking-tight">Новый кредит</h3>
+        <button type="button" data-close-modal="creditModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="creditForm" class="space-y-3.5">
+        <input type="hidden" id="creditIdInput" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="creditNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Название</label>
+            <input type="text" id="creditNameInput" required maxlength="60" placeholder="Например: Ипотека" class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+          </div>
+          <div>
+            <label for="creditKindInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Тип</label>
+            <select id="creditKindInput" class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm">
+              <option value="consumer" class="text-slate-900">Потребительский</option>
+              <option value="mortgage" class="text-slate-900">Ипотека</option>
+              <option value="auto" class="text-slate-900">Автокредит</option>
+              <option value="installment" class="text-slate-900">Рассрочка (0%)</option>
+              <option value="card" class="text-slate-900">Кредитная карта</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label for="creditPrincipalInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Сумма</label>
+            <input type="number" id="creditPrincipalInput" step="0.01" min="1" required placeholder="500000" class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm font-bold tabular-nums" />
+          </div>
+          <div>
+            <label for="creditRemainingInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Остаток</label>
+            <input type="number" id="creditRemainingInput" step="0.01" min="0" required placeholder="500000" class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm font-bold tabular-nums" />
+          </div>
+          <div>
+            <label for="creditCurrencyInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Валюта</label>
+            <select id="creditCurrencyInput" class="glass-input w-full px-2.5 py-2.5 rounded-2xl text-sm font-bold"></select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="creditRateInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Ставка (% годовых)</label>
+            <input type="number" id="creditRateInput" step="0.01" min="0" max="200" required placeholder="18.5" class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums" />
+          </div>
+          <div>
+            <label for="creditMonthsInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Осталось месяцев</label>
+            <input type="number" id="creditMonthsInput" min="1" max="360" required placeholder="36" class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm font-bold tabular-nums" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="creditPayTypeInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Тип платежа</label>
+            <select id="creditPayTypeInput" class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm">
+              <option value="annuity" class="text-slate-900">Аннуитетный</option>
+              <option value="diff" class="text-slate-900">Дифференцированный</option>
+            </select>
+          </div>
+          <div>
+            <label for="creditNextDateInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Следующий платёж</label>
+            <input type="date" id="creditNextDateInput" required class="glass-input w-full px-3 py-2.5 rounded-2xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label for="creditBankInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Банк / заметка (необязательно)</label>
+          <input type="text" id="creditBankInput" maxlength="120" placeholder="Например: Сбер, договор №..." class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="creditModal" class="glass-btn px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300">Отмена</button>
+          <button type="submit" class="glass-primary-btn px-5 py-2 rounded-full text-white text-sm font-semibold">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Prepay Credit -->
+  <div id="prepayModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-sm w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="prepayModalTitle" class="text-base font-bold">Досрочное погашение</h3>
+        <button type="button" data-close-modal="prepayModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="prepayForm" class="space-y-4">
+        <input type="hidden" id="prepayCreditId" />
+        <div>
+          <label for="prepayAmountInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Сумма досрочного взноса</label>
+          <input type="number" id="prepayAmountInput" step="0.01" min="0.01" required placeholder="25000" class="glass-input w-full px-4 py-2.5 rounded-2xl text-base font-bold tabular-nums" />
+        </div>
+        <label class="flex items-center gap-2 text-sm cursor-pointer">
+          <input type="checkbox" id="prepayLogTxInput" checked class="w-4 h-4 accent-blue-600 rounded" />
+          <span>Записать расход в журнал операций</span>
+        </label>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close-modal="prepayModal" class="glass-btn px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300">Отмена</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-md">Погасить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Credit Schedule -->
+  <div id="scheduleModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-2xl w-full p-6 max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 id="scheduleModalTitle" class="text-lg font-bold tracking-tight">График платежей</h3>
+          <p id="scheduleModalSub" class="text-xs text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <button type="button" data-close-modal="scheduleModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="overflow-y-auto custom-scroll flex-1 rounded-2xl border border-white/30 dark:border-white/10">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead class="sticky top-0 bg-white/80 dark:bg-slate-900/85 backdrop-blur border-b border-white/40 dark:border-white/10 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <tr>
+              <th class="py-2.5 px-3">№</th>
+              <th class="py-2.5 px-3">Дата</th>
+              <th class="py-2.5 px-3 text-right">Платёж</th>
+              <th class="py-2.5 px-3 text-right">Основной долг</th>
+              <th class="py-2.5 px-3 text-right">Проценты</th>
+              <th class="py-2.5 px-3 text-right">Остаток</th>
+            </tr>
+          </thead>
+          <tbody id="scheduleTableBody" class="divide-y divide-slate-200/40 dark:divide-white/10 tabular-nums"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add Goal -->
+  <div id="goalModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold tracking-tight">Новая финансовая цель</h3>
+        <button type="button" data-close-modal="goalModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="goalForm" class="space-y-4">
+        <div>
+          <label for="goalNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Название цели</label>
+          <input type="text" id="goalNameInput" required placeholder="Например: Подушка безопасности" class="glass-input w-full px-4 py-2.5 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="goalTargetInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Целевая сумма</label>
+            <input type="number" id="goalTargetInput" step="0.01" min="1" required placeholder="300000" class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+          </div>
+          <div>
+            <label for="goalSavedInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Уже накоплено</label>
+            <input type="number" id="goalSavedInput" step="0.01" min="0" value="0" required class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+          </div>
+        </div>
+        <div>
+          <label for="goalDeadlineInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Целевая дата</label>
+          <input type="date" id="goalDeadlineInput" required class="glass-input w-full px-3.5 py-2.5 rounded-2xl text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" data-close-modal="goalModal" class="glass-btn px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300">Отмена</button>
+          <button type="submit" class="glass-primary-btn px-5 py-2 rounded-full text-white text-sm font-semibold">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Top Up Goal -->
+  <div id="topUpModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-sm w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="topUpModalTitle" class="text-base font-bold">Пополнить цель</h3>
+        <button type="button" data-close-modal="topUpModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="topUpForm" class="space-y-4">
+        <input type="hidden" id="topUpGoalId" />
+        <div>
+          <label for="topUpAmountInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Сумма пополнения</label>
+          <input type="number" id="topUpAmountInput" step="0.01" min="0.01" required placeholder="5000" class="glass-input w-full px-4 py-2.5 rounded-2xl text-base font-bold tabular-nums" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close-modal="topUpModal" class="glass-btn px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300">Отмена</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-md">Пополнить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Limit -->
+  <div id="limitModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-sm w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="limitModalTitle" class="text-base font-bold">Месячный лимит</h3>
+        <button type="button" data-close-modal="limitModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="limitForm" class="space-y-4">
+        <input type="hidden" id="limitCatId" />
+        <div>
+          <label for="limitAmountInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Лимит на месяц в базовой валюте (0 — без лимита)</label>
+          <input type="number" id="limitAmountInput" step="100" min="0" required class="glass-input w-full px-4 py-2.5 rounded-2xl text-base font-bold tabular-nums" />
+        </div>
+        <div class="flex justify-end gap-2">
+          <button type="button" data-close-modal="limitModal" class="glass-btn px-4 py-2 rounded-full text-sm font-medium text-slate-600 dark:text-slate-300">Отмена</button>
+          <button type="submit" class="glass-primary-btn px-5 py-2 rounded-full text-white text-sm font-semibold">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Data Export / Import / Reset -->
+  <div id="dataModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="glass-strong rounded-[28px] max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold tracking-tight">Управление данными</h3>
+        <button type="button" data-close-modal="dataModal" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 dark:text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-2.5">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Экспорт</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="exportCsvBtn" class="glass-btn px-3.5 py-2.5 rounded-2xl text-sm font-medium flex items-center justify-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> CSV (Excel)
+          </button>
+          <button type="button" id="exportJsonBtn" class="glass-btn px-3.5 py-2.5 rounded-2xl text-sm font-medium flex items-center justify-center gap-2">
+            <i data-lucide="file-json" class="w-4 h-4 text-blue-600"></i> JSON копия
+          </button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Импорт (JSON)</p>
+        <label class="block w-full px-4 py-3.5 rounded-2xl border-2 border-dashed border-slate-400/40 dark:border-white/20 hover:border-blue-500 text-center text-sm text-slate-600 dark:text-slate-300 cursor-pointer transition-colors">
+          <span>Выберите файл .json для восстановления</span>
+          <input type="file" id="importJsonInput" accept=".json" class="hidden" />
+        </label>
+      </div>
+
+      <div class="space-y-2.5 pt-2 border-t border-white/30 dark:border-white/10">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Тест и очистка</p>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="loadDemoBtn" class="glass-btn px-3.5 py-2.5 rounded-2xl text-sm font-medium">
+            Загрузить пример
+          </button>
+          <button type="button" id="clearAllDataBtn" class="px-3.5 py-2.5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/25 text-rose-600 dark:text-rose-400 text-sm font-semibold transition-colors">
+            Очистить всё
+          </button>
+        </div>
+        <div id="clearConfirmBox" class="hidden p-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-between gap-2">
+          <span class="text-xs font-medium text-rose-700 dark:text-rose-300">Удалить все операции, подписки, кредиты и цели?</span>
+          <div class="flex gap-1.5">
+            <button type="button" id="cancelClearBtn" class="glass-btn px-2.5 py-1 rounded-full text-xs font-medium">Нет</button>
+            <button type="button" id="confirmClearBtn" class="px-2.5 py-1 rounded-full text-xs bg-rose-600 text-white font-semibold">Да</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'finplan_budget_state_v4';
+      const PREV_STORAGE_KEY = 'finplan_budget_state_v3';
+      const TODAY_ISO = '2026-12-13';
+
+      const CURRENCIES = {
+        RUB: { symbol: '₽', name: 'Рубль' },
+        USD: { symbol: '$', name: 'Доллар США' },
+        EUR: { symbol: '€', name: 'Евро' },
+        KZT: { symbol: '₸', name: 'Тенге' },
+        UAH: { symbol: '₴', name: 'Гривна' },
+        BYN: { symbol: 'Br', name: 'Бел. рубль' },
+        GBP: { symbol: '£', name: 'Фунт' },
+        CNY: { symbol: '¥', name: 'Юань' },
+        TRY: { symbol: '₺', name: 'Лира' },
+        AED: { symbol: 'د.إ', name: 'Дирхам' }
+      };
+
+      const DEFAULT_RATES_TO_USD = {
+        USD: 1,
+        RUB: 96.5,
+        EUR: 0.93,
+        KZT: 495,
+        UAH: 41.5,
+        BYN: 3.28,
+        GBP: 0.79,
+        CNY: 7.25,
+        TRY: 35.0,
+        AED: 3.67
+      };
+
+      const PALETTE = ['#3b82f6', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#f43f5e', '#14b8a6', '#eab308', '#6366f1'];
+
+      const SUB_CATEGORIES = {
+        media:   { label: 'Медиа и кино', icon: '🎬', color: '#ff6b6b' },
+        music:   { label: 'Музыка', icon: '🎵', color: '#9e7bff' },
+        games:   { label: 'Игры', icon: '🎮', color: '#4ecdc4' },
+        comm:    { label: 'Связь и интернет', icon: '📶', color: '#4dabf7' },
+        cloud:   { label: 'Облако и сервисы', icon: '☁️', color: '#22b8cf' },
+        work:    { label: 'Работа и софт', icon: '💼', color: '#f59e0b' },
+        fitness: { label: 'Фитнес', icon: '🏋️', color: '#10b981' },
+        food:    { label: 'Еда и доставка', icon: '🍕', color: '#ff922b' },
+        other:   { label: 'Другое', icon: '📦', color: '#94a3b8' }
+      };
+
+      const CREDIT_KINDS = {
+        consumer:    { label: 'Потребительский', icon: '💳', color: '#3b82f6' },
+        mortgage:    { label: 'Ипотека', icon: '🏠', color: '#8b5cf6' },
+        auto:        { label: 'Автокредит', icon: '🚗', color: '#06b6d4' },
+        installment: { label: 'Рассрочка', icon: '🛍️', color: '#10b981' },
+        card:        { label: 'Кредитная карта', icon: '🏦', color: '#f59e0b' }
+      };
+
+      function getDefaultCategories() {
+        return [
+          { id: 'cat_housing', name: 'Жильё и ЖКХ', type: 'expense', color: '#3b82f6', bucket: 'needs', limit: 0 },
+          { id: 'cat_food', name: 'Продукты', type: 'expense', color: '#10b981', bucket: 'needs', limit: 0 },
+          { id: 'cat_transport', name: 'Транспорт', type: 'expense', color: '#06b6d4', bucket: 'needs', limit: 0 },
+          { id: 'cat_health', name: 'Здоровье', type: 'expense', color: '#14b8a6', bucket: 'needs', limit: 0 },
+          { id: 'cat_credit', name: 'Кредиты и займы', type: 'expense', color: '#ef4444', bucket: 'needs', limit: 0 },
+          { id: 'cat_dining', name: 'Кафе и рестораны', type: 'expense', color: '#f59e0b', bucket: 'wants', limit: 0 },
+          { id: 'cat_fun', name: 'Развлечения и подписки', type: 'expense', color: '#ec4899', bucket: 'wants', limit: 0 },
+          { id: 'cat_shopping', name: 'Одежда и покупки', type: 'expense', color: '#8b5cf6', bucket: 'wants', limit: 0 },
+          { id: 'cat_invest', name: 'Инвестиции и копилка', type: 'expense', color: '#6366f1', bucket: 'savings', limit: 0 },
+          { id: 'cat_salary', name: 'Зарплата', type: 'income', color: '#10b981', bucket: 'income', limit: 0 },
+          { id: 'cat_freelance', name: 'Фриланс / Бонусы', type: 'income', color: '#3b82f6', bucket: 'income', limit: 0 },
+          { id: 'cat_cashback', name: 'Кэшбэк и проценты', type: 'income', color: '#f59e0b', bucket: 'income', limit: 0 }
+        ];
+      }
+
+      function getEmptyState() {
+        return {
+          currency: 'RUB',
+          rates: { ...DEFAULT_RATES_TO_USD },
+          ratesUpdated: null,
+          theme: 'light',
+          privacyMode: false,
+          activeTab: 'overview',
+          period: 'current_month',
+          categories: getDefaultCategories(),
+          transactions: [],
+          subscriptions: [],
+          credits: [],
+          goals: []
+        };
+      }
+
+      function getDemoState() {
+        const cats = getDefaultCategories();
+        const limits = { cat_housing: 45000, cat_food: 30000, cat_transport: 10000, cat_credit: 30000, cat_dining: 15000, cat_fun: 10000 };
+        cats.forEach(c => { if (limits[c.id]) c.limit = limits[c.id]; });
+        return {
+          currency: state ? state.currency : 'RUB',
+          rates: state && state.rates ? { ...state.rates } : { ...DEFAULT_RATES_TO_USD },
+          ratesUpdated: state ? state.ratesUpdated : null,
+          theme: state ? state.theme : 'light',
+          activeTab: state ? state.activeTab : 'overview',
+          period: 'current_month',
+          categories: cats,
+          transactions: [
+            { id: 't1', type: 'income', amount: 145000, currency: 'RUB', categoryId: 'cat_salary', date: '2026-12-05', note: 'Зарплата' },
+            { id: 't2', type: 'income', amount: 320, currency: 'USD', categoryId: 'cat_freelance', date: '2026-12-09', note: 'Зарубежный проект (USD)' },
+            { id: 't3', type: 'expense', amount: 42000, currency: 'RUB', categoryId: 'cat_housing', date: '2026-12-01', note: 'Аренда и ЖКХ' },
+            { id: 't4', type: 'expense', amount: 17250, currency: 'RUB', categoryId: 'cat_food', date: '2026-12-08', note: 'Продукты' },
+            { id: 't5', type: 'expense', amount: 45, currency: 'EUR', categoryId: 'cat_shopping', date: '2026-12-10', note: 'Заказ из Европы (EUR)' },
+            { id: 't6', type: 'expense', amount: 25000, currency: 'RUB', categoryId: 'cat_invest', date: '2026-12-06', note: 'Накопительный счёт' },
+            { id: 't7', type: 'income', amount: 150000, currency: 'RUB', categoryId: 'cat_salary', date: '2026-11-05', note: 'Зарплата' },
+            { id: 't8', type: 'expense', amount: 41500, currency: 'RUB', categoryId: 'cat_housing', date: '2026-11-01', note: 'Аренда и ЖКХ' },
+            { id: 't9', type: 'expense', amount: 26800, currency: 'RUB', categoryId: 'cat_food', date: '2026-11-14', note: 'Продукты' }
+          ],
+          subscriptions: [
+            { id: 's1', name: 'Яндекс Плюс', amount: 399, currency: 'RUB', period: 'month', category: 'media', nextDate: '2026-12-15', trial: false, active: true, notes: 'Основная карта' },
+            { id: 's2', name: 'ChatGPT / AI Pro', amount: 20, currency: 'USD', period: 'month', category: 'work', nextDate: '2026-12-19', trial: false, active: true, notes: 'В долларах' },
+            { id: 's3', name: 'Фитнес-клуб', amount: 3200, currency: 'RUB', period: 'month', category: 'fitness', nextDate: '2026-12-14', trial: false, active: true, notes: '' }
+          ],
+          credits: [
+            { id: 'cr1', name: 'Автокредит', kind: 'auto', principal: 900000, remaining: 620000, currency: 'RUB', rate: 16.5, monthsLeft: 28, payType: 'annuity', nextDate: '2026-12-18', bank: 'Банк · договор №4021' },
+            { id: 'cr2', name: 'Рассрочка на технику', kind: 'installment', principal: 120000, remaining: 60000, currency: 'RUB', rate: 0, monthsLeft: 6, payType: 'annuity', nextDate: '2026-12-15', bank: 'Без процентов' }
+          ],
+          goals: [
+            { id: 'g1', name: 'Подушка безопасности', target: 350000, saved: 215000, deadline: '2027-06-01' },
+            { id: 'g2', name: 'Отпуск весной', target: 160000, saved: 72000, deadline: '2027-04-15' }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let doughnutChart = null;
+      let trendChart = null;
+      let clockTimer = null;
+
+      function normalizeSub(s, fallbackCurr = 'RUB') {
+        return {
+          id: s.id || uid('s'),
+          name: String(s.name || 'Подписка'),
+          amount: parseFloat(s.amount) || 0,
+          currency: CURRENCIES[s.currency] ? s.currency : fallbackCurr,
+          period: ['week', 'month', 'year'].includes(s.period) ? s.period : 'month',
+          category: SUB_CATEGORIES[s.category] ? s.category : 'other',
+          nextDate: s.nextDate || addDaysISO(TODAY_ISO, 15),
+          trial: !!s.trial,
+          active: s.active !== false,
+          notes: String(s.notes || '')
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(PREV_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.transactions) && Array.isArray(parsed.categories)) {
+              const baseCurr = CURRENCIES[parsed.currency] ? parsed.currency : 'RUB';
+              parsed.currency = baseCurr;
+              parsed.rates = { ...DEFAULT_RATES_TO_USD, ...(parsed.rates || {}) };
+              if (!Array.isArray(parsed.credits)) parsed.credits = [];
+              if (!Array.isArray(parsed.subscriptions)) parsed.subscriptions = [];
+              parsed.transactions = parsed.transactions.map(t => ({ ...t, currency: CURRENCIES[t.currency] ? t.currency : baseCurr }));
+              parsed.subscriptions = parsed.subscriptions.map(s => normalizeSub(s, baseCurr));
+              parsed.credits = parsed.credits.map(c => ({ ...c, currency: CURRENCIES[c.currency] ? c.currency : baseCurr }));
+              if (!parsed.categories.some(c => c.id === 'cat_credit')) {
+                parsed.categories.push({ id: 'cat_credit', name: 'Кредиты и займы', type: 'expense', color: '#ef4444', bucket: 'needs', limit: 0 });
+              }
+              return parsed;
+            }
+          }
+        } catch (e) {
+          // Storage unavailable
+        }
+        return getEmptyState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Storage unavailable
+        }
+      }
+
+      function uid(prefix) {
+        return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function convertAmount(amount, fromCode, toCode = state.currency) {
+        const val = Number.isFinite(amount) ? amount : 0;
+        const from = CURRENCIES[fromCode] ? fromCode : state.currency;
+        const to = CURRENCIES[toCode] ? toCode : state.currency;
+        if (from === to) return val;
+        const rFrom = (state.rates && state.rates[from]) || DEFAULT_RATES_TO_USD[from] || 1;
+        const rTo = (state.rates && state.rates[to]) || DEFAULT_RATES_TO_USD[to] || 1;
+        return (val / rFrom) * rTo;
+      }
+
+      function formatMoney(amount, currencyCode = state.currency) {
+        const code = CURRENCIES[currencyCode] ? currencyCode : state.currency;
+        const cfg = CURRENCIES[code] || CURRENCIES.RUB;
+        const num = Number.isFinite(amount) ? amount : 0;
+        const hasDecimals = Math.abs(num - Math.round(num)) > 0.005 && Math.abs(num) < 10000;
+        const formatted = num.toLocaleString('ru-RU', {
+          minimumFractionDigits: hasDecimals ? 2 : 0,
+          maximumFractionDigits: hasDecimals ? 2 : 0
+        });
+        return `${formatted} ${cfg.symbol}`;
+      }
+
+      function formatWithBaseSub(amount, itemCurrency) {
+        const curr = CURRENCIES[itemCurrency] ? itemCurrency : state.currency;
+        const main = formatMoney(amount, curr);
+        if (curr === state.currency) return { main, sub: '' };
+        const converted = convertAmount(amount, curr, state.currency);
+        return { main, sub: `≈ ${formatMoney(converted, state.currency)}` };
+      }
+
+      function formatDateRu(dateStr) {
+        if (!dateStr) return '—';
+        const parts = dateStr.split('-');
+        if (parts.length !== 3) return dateStr;
+        const months = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+        const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+        return `${parseInt(parts[2], 10)} ${months[mIdx]} ${parts[0]}`;
+      }
+
+      function addDaysISO(iso, days) {
+        const d = new Date((iso || TODAY_ISO) + 'T00:00:00');
+        d.setDate(d.getDate() + days);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function addMonthsISO(iso, months) {
+        const d = new Date((iso || TODAY_ISO) + 'T00:00:00');
+        d.setMonth(d.getMonth() + months);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function daysUntil(iso) {
+        if (!iso) return null;
+        const t0 = new Date(TODAY_ISO + 'T00:00:00');
+        const t1 = new Date(iso + 'T00:00:00');
+        return Math.round((t1 - t0) / 86400000);
+      }
+
+      function dueInfo(iso) {
+        const d = daysUntil(iso);
+        if (d === null) return { text: '—', cls: '', badge: '' };
+        if (d < 0) return { text: `Просрочено ${Math.abs(d)} дн.`, cls: 'text-rose-600 dark:text-rose-400 font-semibold', badge: 'late' };
+        if (d === 0) return { text: 'Сегодня', cls: 'text-amber-600 dark:text-amber-400 font-semibold', badge: '' };
+        if (d === 1) return { text: 'Завтра', cls: 'text-amber-600 dark:text-amber-400 font-semibold', badge: '' };
+        return { text: `Через ${d} дн.`, cls: d <= 3 ? 'text-amber-600 dark:text-amber-400 font-semibold' : '', badge: '' };
+      }
+
+      function subMonthlyCostNative(s) {
+        const a = parseFloat(s.amount) || 0;
+        if (s.period === 'week') return a * 52 / 12;
+        if (s.period === 'year') return a / 12;
+        return a;
+      }
+
+      function subMonthlyCostBase(s) {
+        return convertAmount(subMonthlyCostNative(s), s.currency, state.currency);
+      }
+
+      function nextSubDate(s) {
+        const d = new Date((s.nextDate || TODAY_ISO) + 'T00:00:00');
+        if (s.period === 'week') d.setDate(d.getDate() + 7);
+        else if (s.period === 'year') d.setFullYear(d.getFullYear() + 1);
+        else d.setMonth(d.getMonth() + 1);
+        return d.toISOString().slice(0, 10);
+      }
+
+      function computeCreditSchedule(remaining, annualRate, months, payType, startDateISO) {
+        const P = Math.max(0, parseFloat(remaining) || 0);
+        const n = Math.max(1, parseInt(months, 10) || 1);
+        const r = Math.max(0, parseFloat(annualRate) || 0) / 100 / 12;
+        if (P <= 0) return { monthlyFirst: 0, monthlyLast: 0, totalPay: 0, totalInterest: 0, rows: [] };
+
+        const rows = [];
+        let balance = P;
+        let totalPay = 0;
+        let totalInterest = 0;
+
+        if (payType === 'diff') {
+          const principalPart = P / n;
+          for (let i = 1; i <= n; i++) {
+            const interest = balance * r;
+            const payment = principalPart + interest;
+            balance = Math.max(0, balance - principalPart);
+            totalPay += payment;
+            totalInterest += interest;
+            rows.push({ num: i, date: addMonthsISO(startDateISO || TODAY_ISO, i - 1), payment, principal: principalPart, interest, balance });
+          }
+        } else {
+          const payment = r === 0 ? P / n : P * (r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1);
+          for (let i = 1; i <= n; i++) {
+            const interest = balance * r;
+            let principalPart = payment - interest;
+            let actualPay = payment;
+            if (i === n || principalPart >= balance) {
+              principalPart = balance;
+              actualPay = principalPart + interest;
+              balance = 0;
+            } else {
+              balance = Math.max(0, balance - principalPart);
+            }
+            totalPay += actualPay;
+            totalInterest += interest;
+            rows.push({ num: i, date: addMonthsISO(startDateISO || TODAY_ISO, i - 1), payment: actualPay, principal: principalPart, interest, balance });
+          }
+        }
+        return {
+          monthlyFirst: rows[0] ? rows[0].payment : 0,
+          monthlyLast: rows[rows.length - 1] ? rows[rows.length - 1].payment : 0,
+          totalPay,
+          totalInterest,
+          rows
+        };
+      }
+
+      function getCategoryById(id) {
+        return state.categories.find(c => c.id === id) || {
+          id: 'unknown', name: 'Без категории', type: 'expense', color: '#94a3b8', bucket: 'wants', limit: 0
+        };
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-600/90 text-white border-rose-400/40'
+          : type === 'info'
+          ? 'bg-slate-900/85 text-white border-white/20 dark:bg-slate-800/90'
+          : 'bg-emerald-600/90 text-white border-emerald-400/40';
+        el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-full backdrop-blur-xl border shadow-xl text-sm font-medium flex items-center gap-2 ${colors}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2600);
+      }
+
+      function getFilteredTransactionsByPeriod(periodKey) {
+        return state.transactions.filter(t => {
+          if (!t.date) return false;
+          if (periodKey === 'current_month') return t.date.startsWith('2026-12');
+          if (periodKey === 'prev_month') return t.date.startsWith('2026-11');
+          if (periodKey === 'last_3m') return t.date >= '2026-10-01' && t.date <= '2026-12-31';
+          return true;
+        });
+      }
+
+      function applyTheme() {
+        document.documentElement.classList.toggle('dark', state.theme === 'dark');
+      }
+
+      function applyPrivacyMode() {
+        const isPriv = !!state.privacyMode;
+        document.body.classList.toggle('privacy-mode', isPriv);
+        const onIcon = document.getElementById('privacyIconOn');
+        const offIcon = document.getElementById('privacyIconOff');
+        if (onIcon && offIcon) {
+          onIcon.classList.toggle('hidden', isPriv);
+          offIcon.classList.toggle('hidden', !isPriv);
+        }
+      }
+
+      function startLiveClock() {
+        if (clockTimer) clearInterval(clockTimer);
+        const updateClock = () => {
+          const now = new Date();
+          const datePart = now.toLocaleDateString('ru-RU', {
+            weekday: 'short',
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          });
+          const timePart = now.toLocaleTimeString('ru-RU', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+          });
+          const el = document.getElementById('liveDateClock');
+          if (el) el.textContent = `${datePart.charAt(0).toUpperCase() + datePart.slice(1)} · ${timePart}`;
+        };
+        updateClock();
+        clockTimer = setInterval(updateClock, 1000);
+      }
+
+      function renderRatesTicker() {
+        const track = document.getElementById('ratesTickerTrack');
+        if (!track) return;
+        const base = state.currency || 'RUB';
+        const codes = Object.keys(CURRENCIES).filter(c => c !== base);
+        const itemsHtml = codes.map(code => {
+          const rate = convertAmount(1, code, base);
+          const formatted = rate >= 10 ? rate.toFixed(2) : rate.toFixed(3);
+          return `<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span class="text-slate-500 dark:text-slate-400">${code}</span>
+            <span>${formatted} ${CURRENCIES[base].symbol}</span>
+            <span class="opacity-30 ml-2">•</span>
+          </span>`;
+        }).join('');
+        // Duplicate twice for seamless infinite CSS marquee loop
+        track.innerHTML = itemsHtml + itemsHtml;
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function populateCurrencySelects() {
+        const opts = Object.entries(CURRENCIES)
+          .map(([code, info]) => `<option value="${code}" class="text-slate-900">${info.symbol} ${code}</option>`)
+          .join('');
+        ['currencySelect', 'txCurrencyInput', 'subCurrencyInput', 'creditCurrencyInput', 'calcCurrency', 'convFromSelect', 'convToSelect'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = opts;
+          if (prev && CURRENCIES[prev]) el.value = prev;
+        });
+        document.getElementById('currencySelect').value = state.currency;
+        if (!document.getElementById('convFromSelect').dataset.inited) {
+          document.getElementById('convFromSelect').value = 'USD';
+          document.getElementById('convToSelect').value = state.currency === 'USD' ? 'EUR' : state.currency;
+          document.getElementById('convFromSelect').dataset.inited = '1';
+        }
+        if (!document.getElementById('calcCurrency').dataset.inited) {
+          document.getElementById('calcCurrency').value = state.currency;
+          document.getElementById('calcCurrency').dataset.inited = '1';
+        }
+      }
+
+      function renderConverter() {
+        const amt = parseFloat(document.getElementById('convAmountInput').value) || 0;
+        const from = document.getElementById('convFromSelect').value || 'USD';
+        const to = document.getElementById('convToSelect').value || state.currency;
+
+        const result = convertAmount(amt, from, to);
+        const unitRate = convertAmount(1, from, to);
+
+        document.getElementById('convResultOutput').textContent = formatMoney(result, to);
+        document.getElementById('convUnitRate').textContent = `1 ${from} = ${unitRate.toFixed(unitRate >= 10 ? 2 : 4)} ${to}`;
+        document.getElementById('customRateLabel').textContent = `1 ${from} → ${to}`;
+        document.getElementById('customRateInput').value = Number(unitRate.toFixed(unitRate >= 10 ? 2 : 4));
+
+        document.getElementById('ratesStatusText').textContent = state.ratesUpdated
+          ? `Курсы обновлены: ${state.ratesUpdated}`
+          : 'Встроенные ориентировочные курсы (можно обновить или задать вручную)';
+
+        const popular = ['RUB', 'USD', 'EUR', 'KZT', 'UAH', 'BYN', 'CNY', 'TRY', 'AED'].filter(c => c !== from).slice(0, 6);
+        document.getElementById('convCrossGrid').innerHTML = popular.map(code => {
+          const val = convertAmount(amt, from, code);
+          return `
+            <div class="glass-subcard rounded-2xl p-2.5">
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">${code} · ${CURRENCIES[code].name}</div>
+              <div class="text-sm font-bold tabular-nums mt-0.5">${formatMoney(val, code)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      async function fetchLiveRates() {
+        const btn = document.getElementById('refreshRatesBtn');
+        btn.disabled = true;
+        try {
+          const resp = await fetch('https://open.er-api.com/v6/latest/USD');
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const data = await resp.json();
+          if (!data || !data.rates) throw new Error('Bad payload');
+          Object.keys(CURRENCIES).forEach(code => {
+            if (typeof data.rates[code] === 'number' && data.rates[code] > 0) {
+              state.rates[code] = data.rates[code];
+            }
+          });
+          state.ratesUpdated = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+          saveState();
+          renderConverter();
+          renderAll();
+          showToast('Актуальные курсы валют загружены');
+        } catch {
+          showToast('Не удалось загрузить онлайн-курсы — используются сохранённые', 'info');
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      function updateTxConvertedHint() {
+        const amt = parseFloat(document.getElementById('txAmountInput').value) || 0;
+        const curr = document.getElementById('txCurrencyInput').value || state.currency;
+        const hintEl = document.getElementById('txConvertedHint');
+        if (curr !== state.currency && amt > 0) {
+          const conv = convertAmount(amt, curr, state.currency);
+          hintEl.textContent = `В итоговой сводке учтётся как ≈ ${formatMoney(conv, state.currency)}`;
+          hintEl.classList.remove('hidden');
+        } else {
+          hintEl.classList.add('hidden');
+        }
+      }
+
+      function renderAll() {
+        applyTheme();
+        applyPrivacyMode();
+        populateCurrencySelects();
+        renderRatesTicker();
+
+        const tabs = ['overview', 'transactions', 'subscriptions', 'credits', 'planning'];
+        tabs.forEach(tab => {
+          const sec = document.getElementById('view-' + tab);
+          if (sec) sec.classList.toggle('hidden', state.activeTab !== tab);
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.setAttribute('aria-selected', btn.dataset.tab === state.activeTab ? 'true' : 'false');
+        });
+
+        const periodBar = document.getElementById('periodBar');
+        periodBar.classList.toggle('hidden', state.activeTab === 'subscriptions' || state.activeTab === 'credits');
+
+        const periodLabels = {
+          current_month: 'Декабрь 2026',
+          prev_month: 'Ноябрь 2026',
+          last_3m: 'Октябрь – Декабрь 2026',
+          all: 'Всё время'
+        };
+        document.getElementById('periodSummaryLabel').textContent = `Показаны операции: ${periodLabels[state.period] || 'Всё время'}`;
+        document.querySelectorAll('.period-btn').forEach(btn => {
+          const active = btn.dataset.period === state.period;
+          btn.className = active
+            ? 'period-btn px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-white dark:bg-white/20 text-slate-900 dark:text-white shadow-sm transition-all'
+            : 'period-btn px-3 py-1 rounded-full text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+        });
+
+        populateCategorySelects();
+        renderOverview();
+        renderTransactionsTable();
+        renderSubscriptionsView();
+        renderCreditsView();
+        renderCreditCalculator();
+        renderPlanning();
+        renderConverter();
+
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function renderOverview() {
+        const periodTx = getFilteredTransactionsByPeriod(state.period);
+        const income = periodTx.filter(t => t.type === 'income').reduce((s, t) => s + convertAmount(t.amount, t.currency), 0);
+        const expense = periodTx.filter(t => t.type === 'expense').reduce((s, t) => s + convertAmount(t.amount, t.currency), 0);
+        const balance = income - expense;
+        const savingsRate = income > 0 ? Math.round((balance / income) * 100) : 0;
+
+        document.getElementById('kpiIncome').textContent = formatMoney(income);
+        document.getElementById('kpiExpense').textContent = formatMoney(expense);
+        const balEl = document.getElementById('kpiBalance');
+        balEl.textContent = (balance > 0 ? '+' : '') + formatMoney(balance);
+        const nowDay = new Date().getDate();
+        const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
+        const daysLeft = Math.max(1, daysInMonth - nowDay + 1);
+        const safePerDay = balance > 0 ? balance / daysLeft : 0;
+        const dailyText = formatMoney(safePerDay);
+        const dBadge = document.getElementById('dailyBudgetBadge');
+        const dBadgeMob = document.getElementById('dailyBudgetBadgeMobile');
+        if (dBadge) dBadge.textContent = dailyText;
+        if (dBadgeMob) dBadgeMob.textContent = dailyText;
+        balEl.className = `money-sensitive mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums ${balance > 0 ? 'text-emerald-600 dark:text-emerald-400' : balance < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-slate-100'}`;
+
+        const srEl = document.getElementById('kpiSavingsRate');
+        srEl.textContent = `${savingsRate}%`;
+        srEl.className = `mt-3 text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums ${savingsRate >= 20 ? 'text-emerald-600 dark:text-emerald-400' : savingsRate > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-slate-100'}`;
+
+        const prevTx = getFilteredTransactionsByPeriod('prev_month');
+        const prevInc = prevTx.filter(t => t.type === 'income').reduce((s, t) => s + convertAmount(t.amount, t.currency), 0);
+        const prevExp = prevTx.filter(t => t.type === 'expense').reduce((s, t) => s + convertAmount(t.amount, t.currency), 0);
+
+        if (state.period === 'current_month' && prevInc > 0 && income > 0) {
+          const diffInc = Math.round(((income - prevInc) / prevInc) * 100);
+          document.getElementById('kpiIncomeDelta').innerHTML = `<span class="${diffInc >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}">${diffInc >= 0 ? '+' : ''}${diffInc}%</span> к ноябрю`;
+        } else {
+          document.getElementById('kpiIncomeDelta').textContent = `${periodTx.filter(t => t.type === 'income').length} поступлений`;
+        }
+
+        if (state.period === 'current_month' && prevExp > 0 && expense > 0) {
+          const diffExp = Math.round(((expense - prevExp) / prevExp) * 100);
+          document.getElementById('kpiExpenseDelta').innerHTML = `<span class="${diffExp <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600'}">${diffExp >= 0 ? '+' : ''}${diffExp}%</span> к ноябрю`;
+        } else {
+          document.getElementById('kpiExpenseDelta').textContent = `${periodTx.filter(t => t.type === 'expense').length} трат`;
+        }
+
+        // Doughnut Chart
+        const catTotals = {};
+        periodTx.filter(t => t.type === 'expense').forEach(t => {
+          catTotals[t.categoryId] = (catTotals[t.categoryId] || 0) + convertAmount(t.amount, t.currency);
+        });
+        const sortedCats = Object.entries(catTotals)
+          .map(([catId, total]) => ({ cat: getCategoryById(catId), total }))
+          .sort((a, b) => b.total - a.total);
+
+        const doughnutEmpty = document.getElementById('doughnutEmpty');
+        const legendEl = document.getElementById('categoryLegend');
+        const doughnutCanvas = document.getElementById('expenseDoughnutChart');
+
+        if (doughnutChart) { doughnutChart.destroy(); doughnutChart = null; }
+
+        if (sortedCats.length === 0) {
+          doughnutEmpty.classList.remove('hidden');
+          legendEl.innerHTML = '';
+        } else {
+          doughnutEmpty.classList.add('hidden');
+          doughnutChart = new Chart(doughnutCanvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+              labels: sortedCats.map(item => item.cat.name),
+              datasets: [{
+                data: sortedCats.map(item => item.total),
+                backgroundColor: sortedCats.map(item => item.cat.color),
+                borderWidth: 2,
+                borderColor: state.theme === 'dark' ? 'rgba(26,30,44,0.85)' : 'rgba(255,255,255,0.85)',
+                hoverOffset: 6
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '68%',
+              plugins: {
+                legend: { display: false },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => {
+                      const val = ctx.raw || 0;
+                      const pct = expense > 0 ? Math.round((val / expense) * 100) : 0;
+                      return ` ${ctx.label}: ${formatMoney(val)} (${pct}%)`;
+                    }
+                  }
+                }
+              }
+            }
+          });
+
+          legendEl.innerHTML = sortedCats.map(item => {
+            const pct = expense > 0 ? Math.round((item.total / expense) * 100) : 0;
+            return `
+              <div class="flex items-center justify-between text-xs sm:text-sm py-1">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${item.cat.color}"></span>
+                  <span class="truncate font-medium">${escapeHtml(item.cat.name)}</span>
+                </div>
+                <div class="flex items-center gap-2.5 shrink-0 tabular-nums">
+                  <span class="text-xs text-slate-500 dark:text-slate-400">${pct}%</span>
+                  <span class="font-semibold">${formatMoney(item.total)}</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Monthly Trend Chart
+        const monthsMap = {};
+        state.transactions.forEach(t => {
+          if (!t.date || t.date.length < 7) return;
+          const ym = t.date.slice(0, 7);
+          if (!monthsMap[ym]) monthsMap[ym] = { income: 0, expense: 0 };
+          const amtBase = convertAmount(t.amount, t.currency);
+          if (t.type === 'income') monthsMap[ym].income += amtBase;
+          else monthsMap[ym].expense += amtBase;
+        });
+        const sortedMonths = Object.keys(monthsMap).sort().slice(-6);
+        const monthNames = {
+          '01': 'Янв', '02': 'Фев', '03': 'Мар', '04': 'Апр', '05': 'Май', '06': 'Июн',
+          '07': 'Июл', '08': 'Авг', '09': 'Сен', '10': 'Окт', '11': 'Ноя', '12': 'Дек'
+        };
+        const labels = sortedMonths.map(ym => {
+          const [y, m] = ym.split('-');
+          return `${monthNames[m] || m} ${y.slice(2)}`;
+        });
+        const incSeries = sortedMonths.map(ym => monthsMap[ym].income);
+        const expSeries = sortedMonths.map(ym => monthsMap[ym].expense);
+        const balSeries = sortedMonths.map(ym => monthsMap[ym].income - monthsMap[ym].expense);
+
+        const isDark = state.theme === 'dark';
+        const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+        const textColor = isDark ? '#cbd5e1' : '#475569';
+
+        if (trendChart) { trendChart.destroy(); trendChart = null; }
+        const trendCanvas = document.getElementById('monthlyTrendChart');
+        trendChart = new Chart(trendCanvas.getContext('2d'), {
+          data: {
+            labels: labels.length ? labels : ['Дек 26'],
+            datasets: [
+              { type: 'bar', label: 'Доходы', data: incSeries.length ? incSeries : [0], backgroundColor: 'rgba(16, 185, 129, 0.82)', borderRadius: 8, maxBarThickness: 30 },
+              { type: 'bar', label: 'Расходы', data: expSeries.length ? expSeries : [0], backgroundColor: 'rgba(244, 63, 94, 0.82)', borderRadius: 8, maxBarThickness: 30 },
+              { type: 'line', label: 'Остаток', data: balSeries.length ? balSeries : [0], borderColor: '#3b82f6', backgroundColor: '#3b82f6', borderWidth: 2.5, tension: 0.35, pointRadius: 4, pointHoverRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: ctx => ` ${ctx.dataset.label}: ${formatMoney(ctx.raw || 0)}` } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: textColor, font: { size: 12 } } },
+              y: {
+                beginAtZero: true,
+                grid: { color: gridColor },
+                ticks: {
+                  color: textColor,
+                  font: { size: 11 },
+                  callback: val => Math.abs(val) >= 1000 ? `${Math.round(val / 1000)}k` : val
+                }
+              }
+            }
+          }
+        });
+
+        // MoM Comparison
+        const decExpByCat = {};
+        const novExpByCat = {};
+        state.transactions.filter(t => t.type === 'expense').forEach(t => {
+          const val = convertAmount(t.amount, t.currency);
+          if (t.date.startsWith('2026-12')) decExpByCat[t.categoryId] = (decExpByCat[t.categoryId] || 0) + val;
+          if (t.date.startsWith('2026-11')) novExpByCat[t.categoryId] = (novExpByCat[t.categoryId] || 0) + val;
+        });
+        const allExpCats = Array.from(new Set([...Object.keys(decExpByCat), ...Object.keys(novExpByCat)]));
+        const momItems = allExpCats.map(cid => {
+          const cur = decExpByCat[cid] || 0;
+          const prev = novExpByCat[cid] || 0;
+          const pct = prev > 0 ? Math.round(((cur - prev) / prev) * 100) : (cur > 0 ? 100 : 0);
+          return { cat: getCategoryById(cid), cur, prev, pct };
+        }).sort((a, b) => b.cur - a.cur).slice(0, 6);
+
+        const momEl = document.getElementById('momComparisonList');
+        if (momItems.length === 0) {
+          momEl.innerHTML = '<p class="text-sm text-slate-500 dark:text-slate-400 py-8 text-center">Добавьте расходы за ноябрь и декабрь, чтобы увидеть динамику по категориям</p>';
+        } else {
+          momEl.innerHTML = momItems.map(m => {
+            const badgeClass = m.pct <= 0 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-700 dark:text-rose-400';
+            return `
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background:${m.cat.color}"></span>
+                  <div class="min-w-0">
+                    <div class="text-sm font-medium truncate">${escapeHtml(m.cat.name)}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">Ноябрь: ${formatMoney(m.prev)}</div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0 tabular-nums">
+                  <div class="text-sm font-semibold">${formatMoney(m.cur)}</div>
+                  <span class="inline-block px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${m.pct > 0 ? '+' : ''}${m.pct}%</span>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        // Recent Transactions
+        const recent = [...periodTx].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+        const recentEl = document.getElementById('recentTxList');
+        if (recent.length === 0) {
+          recentEl.innerHTML = `
+            <div class="py-10 text-center space-y-3">
+              <p class="text-sm text-slate-500 dark:text-slate-400">Операций пока нет — ваш бюджет чист и готов к работе</p>
+              <button type="button" data-quick-add="true" class="glass-primary-btn px-4 py-2 rounded-full text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Добавить первую операцию
+              </button>
+            </div>
+          `;
+        } else {
+          recentEl.innerHTML = recent.map(t => {
+            const cat = getCategoryById(t.categoryId);
+            const isInc = t.type === 'income';
+            const amtObj = formatWithBaseSub(t.amount, t.currency);
+            return `
+              <div class="py-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-9 h-9 rounded-2xl flex items-center justify-center shrink-0 text-white text-xs font-bold shadow-sm" style="background:${cat.color}">
+                    ${escapeHtml(cat.name.slice(0, 2).toUpperCase())}
+                  </span>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold truncate">${escapeHtml(t.note || cat.name)}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(cat.name)} · ${formatDateRu(t.date)}</div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0 tabular-nums">
+                  <div class="text-sm font-bold ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'}">
+                    ${isInc ? '+' : '−'}${amtObj.main}
+                  </div>
+                  ${amtObj.sub ? `<div class="text-[11px] text-slate-400">${amtObj.sub}</div>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderTransactionsTable() {
+        const search = document.getElementById('txSearchInput').value.trim().toLowerCase();
+        const typeFilter = document.getElementById('txTypeFilter').value;
+        const catFilter = document.getElementById('txCategoryFilter').value;
+        const sortBy = document.getElementById('txSortSelect').value;
+
+        let list = getFilteredTransactionsByPeriod(state.period).filter(t => {
+          if (typeFilter !== 'all' && t.type !== typeFilter) return false;
+          if (catFilter !== 'all' && t.categoryId !== catFilter) return false;
+          if (search) {
+            const cat = getCategoryById(t.categoryId);
+            const hay = `${t.note || ''} ${cat.name} ${t.currency || ''}`.toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+
+        list.sort((a, b) => {
+          if (sortBy === 'date_desc') return b.date.localeCompare(a.date);
+          if (sortBy === 'date_asc') return a.date.localeCompare(b.date);
+          if (sortBy === 'amount_desc') return convertAmount(b.amount, b.currency) - convertAmount(a.amount, a.currency);
+          return convertAmount(a.amount, a.currency) - convertAmount(b.amount, b.currency);
+        });
+
+        const tbody = document.getElementById('txTableBody');
+        const empty = document.getElementById('txEmptyState');
+
+        if (list.length === 0) {
+          tbody.innerHTML = '';
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        tbody.innerHTML = list.map(t => {
+          const cat = getCategoryById(t.categoryId);
+          const isInc = t.type === 'income';
+          const amtObj = formatWithBaseSub(t.amount, t.currency);
+          return `
+            <tr class="hover:bg-white/35 dark:hover:bg-white/5 transition-colors">
+              <td class="py-3.5 px-5 whitespace-nowrap text-slate-600 dark:text-slate-400 text-xs sm:text-sm">${formatDateRu(t.date)}</td>
+              <td class="py-3.5 px-5 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium glass-subcard">
+                  <span class="w-2 h-2 rounded-full" style="background:${cat.color}"></span>
+                  ${escapeHtml(cat.name)}
+                </span>
+              </td>
+              <td class="py-3.5 px-5 max-w-xs truncate">${escapeHtml(t.note || '—')}</td>
+              <td class="py-3.5 px-5 whitespace-nowrap text-right tabular-nums">
+                <div class="font-bold ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-900 dark:text-slate-100'}">
+                  ${isInc ? '+' : '−'}${amtObj.main}
+                </div>
+                ${amtObj.sub ? `<div class="text-[11px] text-slate-400">${amtObj.sub}</div>` : ''}
+              </td>
+              <td class="py-3.5 px-5 whitespace-nowrap text-right">
+                <button type="button" data-edit-tx="${t.id}" title="Редактировать" class="p-1.5 rounded-full text-slate-500 hover:text-blue-600 hover:bg-blue-500/15 transition-colors">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button type="button" data-delete-tx="${t.id}" title="Удалить" class="p-1.5 rounded-full text-slate-500 hover:text-rose-600 hover:bg-rose-500/15 transition-colors">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderSubscriptionsView() {
+        const subs = state.subscriptions;
+        const active = subs.filter(s => s.active);
+        const paused = subs.filter(s => !s.active);
+        const month = active.reduce((sum, s) => sum + subMonthlyCostBase(s), 0);
+        const pausedMonth = paused.reduce((sum, s) => sum + subMonthlyCostBase(s), 0);
+
+        document.getElementById('subStatCount').textContent = active.length;
+        document.getElementById('subStatPaused').textContent = paused.length ? `+ ${paused.length} на паузе` : 'все активны';
+        document.getElementById('subStatMonth').textContent = formatMoney(month);
+        document.getElementById('subStatMonthPaused').textContent = pausedMonth > 0 ? `на паузе: ${formatMoney(pausedMonth)}/мес` : 'на паузе нет';
+        document.getElementById('subStatYear').textContent = formatMoney(month * 12);
+
+        const upcoming = active.slice().sort((a, b) => String(a.nextDate).localeCompare(String(b.nextDate)))[0];
+        const nextEl = document.getElementById('subStatNext');
+        const nextNameEl = document.getElementById('subStatNextName');
+        if (upcoming) {
+          const d = daysUntil(upcoming.nextDate);
+          nextEl.textContent = d < 0 ? 'Просрочено' : d === 0 ? 'Сегодня' : d === 1 ? 'Завтра' : `Через ${d} дн.`;
+          nextNameEl.textContent = upcoming.name;
+          nextNameEl.className = `mt-1.5 text-xs font-semibold truncate ${d < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`;
+        } else {
+          nextEl.textContent = '—';
+          nextNameEl.textContent = 'нет активных';
+          nextNameEl.className = 'mt-1.5 text-xs font-medium text-slate-500 dark:text-slate-400 truncate';
+        }
+
+        const chartWrap = document.getElementById('subChartWrap');
+        const chartBars = document.getElementById('subChartBars');
+        if (subs.length === 0) {
+          chartWrap.classList.add('hidden');
+        } else {
+          chartWrap.classList.remove('hidden');
+          if (!active.length) {
+            chartBars.innerHTML = '<div class="text-xs text-slate-500 dark:text-slate-400">Нет активных подписок для диаграммы</div>';
+          } else {
+            const sums = {};
+            active.forEach(s => { sums[s.category] = (sums[s.category] || 0) + subMonthlyCostBase(s); });
+            const total = Object.values(sums).reduce((a, b) => a + b, 0) || 1;
+            chartBars.innerHTML = Object.entries(sums)
+              .sort((a, b) => b[1] - a[1])
+              .map(([catKey, sum]) => {
+                const c = SUB_CATEGORIES[catKey] || SUB_CATEGORIES.other;
+                const widthPct = Math.max(3, (sum / total) * 100).toFixed(1);
+                return `
+                  <div class="grid grid-cols-12 items-center gap-3 text-xs sm:text-sm">
+                    <div class="col-span-4 sm:col-span-3 truncate font-medium text-right">${c.icon} ${escapeHtml(c.label)}</div>
+                    <div class="col-span-5 sm:col-span-7 h-2.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                      <div class="h-full rounded-full transition-all duration-500" style="width:${widthPct}%;background:${c.color}"></div>
+                    </div>
+                    <div class="col-span-3 sm:col-span-2 text-right font-bold tabular-nums">${formatMoney(sum)}</div>
+                  </div>
+                `;
+              }).join('');
+          }
+        }
+
+        const q = document.getElementById('subSearchInput').value.trim().toLowerCase();
+        const fc = document.getElementById('subCatFilter').value;
+        const fs = document.getElementById('subStatusFilter').value;
+
+        const visible = subs
+          .filter(s => !q || s.name.toLowerCase().includes(q) || (s.notes || '').toLowerCase().includes(q))
+          .filter(s => fc === 'all' || s.category === fc)
+          .filter(s => fs === 'all' || (fs === 'active' ? s.active : !s.active))
+          .sort((a, b) => {
+            if (a.active !== b.active) return a.active ? -1 : 1;
+            return String(a.nextDate).localeCompare(String(b.nextDate));
+          });
+
+        document.getElementById('subEmptyState').classList.toggle('hidden', subs.length > 0);
+        const listEl = document.getElementById('subCardsList');
+        if (subs.length > 0 && visible.length === 0) {
+          listEl.innerHTML = '<div class="glass-panel rounded-[24px] py-10 text-center text-sm text-slate-500 dark:text-slate-400">По фильтру ничего не найдено</div>';
+        } else {
+          listEl.innerHTML = visible.map(s => {
+            const cat = SUB_CATEGORIES[s.category] || SUB_CATEGORIES.other;
+            const due = s.active ? dueInfo(s.nextDate) : null;
+            const badges = [];
+            if (s.trial) badges.push('<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-700 dark:text-amber-400">Пробный период</span>');
+            if (due && due.badge === 'late') badges.push(`<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-700 dark:text-rose-400">${due.text}</span>`);
+            const periodLabel = s.period === 'week' ? 'неделя' : s.period === 'year' ? 'год' : 'месяц';
+            const meta = s.active
+              ? `${escapeHtml(cat.label)} · ${formatDateRu(s.nextDate)} · <span class="${due.cls}">${due.badge ? 'пора списать' : due.text}</span>`
+              : `${escapeHtml(cat.label)} · на паузе`;
+            const monthlyNative = subMonthlyCostNative(s);
+            const amtObj = formatWithBaseSub(monthlyNative, s.currency);
+
+            return `
+              <div class="glass-panel rounded-[24px] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:-translate-y-0.5 ${s.active ? '' : 'opacity-60'}">
+                <div class="flex items-start sm:items-center gap-3.5 min-w-0 flex-1 cursor-pointer" data-edit-sub="${s.id}">
+                  <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 border" style="background:${cat.color}22;border-color:${cat.color}44">
+                    ${cat.icon}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-base font-bold truncate">${escapeHtml(s.name)}</span>
+                      ${badges.join('')}
+                    </div>
+                    <div class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">${meta}</div>
+                    ${s.notes ? `<div class="text-xs text-slate-500 dark:text-slate-400 italic mt-1">«${escapeHtml(s.notes)}»</div>` : ''}
+                  </div>
+                </div>
+                <div class="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                  <div class="text-right tabular-nums">
+                    <div class="text-lg font-extrabold">${amtObj.main}<span class="text-xs font-medium text-slate-500 dark:text-slate-400"> / мес</span></div>
+                    ${amtObj.sub ? `<div class="text-[11px] text-slate-400">${amtObj.sub}/мес</div>` : ''}
+                    ${s.period !== 'month' ? `<div class="text-[11px] text-slate-400">${formatMoney(s.amount, s.currency)} / ${periodLabel}</div>` : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    ${s.active ? `<button type="button" data-charge-sub="${s.id}" title="Списать сейчас (перенесёт дату и добавит в расходы)" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 font-bold">✓</button>` : ''}
+                    <button type="button" data-toggle-sub="${s.id}" title="${s.active ? 'Поставить на паузу' : 'Возобновить'}" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300 text-xs">${s.active ? '⏸' : '▶'}</button>
+                    <button type="button" data-edit-sub="${s.id}" title="Редактировать" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-600 dark:text-slate-300">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-delete-sub="${s.id}" title="Удалить" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-500/15">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderCreditCalculator() {
+        const amt = parseFloat(document.getElementById('calcAmount').value) || 0;
+        const curr = document.getElementById('calcCurrency').value || state.currency;
+        const rate = parseFloat(document.getElementById('calcRate').value) || 0;
+        const months = parseInt(document.getElementById('calcMonths').value, 10) || 1;
+        const payType = document.getElementById('calcType').value;
+
+        const res = computeCreditSchedule(amt, rate, months, payType, TODAY_ISO);
+        const monthlyStr = payType === 'diff' && months > 1
+          ? `${formatMoney(res.monthlyFirst, curr)} → ${formatMoney(res.monthlyLast, curr)}`
+          : formatMoney(res.monthlyFirst, curr);
+
+        document.getElementById('calcMonthlyOut').textContent = monthlyStr;
+        document.getElementById('calcOverpayOut').textContent = formatMoney(res.totalInterest, curr);
+        document.getElementById('calcTotalOut').textContent = formatMoney(res.totalPay, curr);
+      }
+
+      function renderCreditsView() {
+        const credits = state.credits;
+        const active = credits.filter(c => c.remaining > 0.5);
+        const closed = credits.filter(c => c.remaining <= 0.5);
+
+        let totalDebt = 0;
+        let totalPrincipal = 0;
+        let totalMonthly = 0;
+        let totalInterestLeft = 0;
+
+        active.forEach(c => {
+          const curr = c.currency || state.currency;
+          totalDebt += convertAmount(c.remaining, curr);
+          totalPrincipal += convertAmount(Math.max(c.principal, c.remaining), curr);
+          const sched = computeCreditSchedule(c.remaining, c.rate, c.monthsLeft, c.payType, c.nextDate);
+          totalMonthly += convertAmount(sched.monthlyFirst, curr);
+          totalInterestLeft += convertAmount(sched.totalInterest, curr);
+        });
+
+        const paidPct = totalPrincipal > 0 ? Math.min(100, Math.round(((totalPrincipal - totalDebt) / totalPrincipal) * 100)) : 0;
+
+        document.getElementById('creditStatCount').textContent = active.length;
+        document.getElementById('creditStatClosed').textContent = closed.length ? `закрыто: ${closed.length}` : 'закрытых нет';
+        document.getElementById('creditStatDebt').textContent = formatMoney(totalDebt);
+        document.getElementById('creditStatPaidSub').textContent = `выплачено ${paidPct}% от суммы`;
+        document.getElementById('creditStatMonthly').textContent = formatMoney(totalMonthly);
+        document.getElementById('creditStatInterest').textContent = formatMoney(totalInterestLeft);
+
+        document.getElementById('creditsEmptyState').classList.toggle('hidden', credits.length > 0);
+        const listEl = document.getElementById('creditsList');
+
+        if (credits.length === 0) {
+          listEl.innerHTML = '';
+          return;
+        }
+
+        listEl.innerHTML = credits.map(c => {
+          const curr = c.currency || state.currency;
+          const kind = CREDIT_KINDS[c.kind] || CREDIT_KINDS.consumer;
+          const isClosed = c.remaining <= 0.5;
+          const sched = isClosed ? { monthlyFirst: 0, totalInterest: 0 } : computeCreditSchedule(c.remaining, c.rate, c.monthsLeft, c.payType, c.nextDate);
+          const basePrincipal = Math.max(c.principal, c.remaining, 1);
+          const paid = Math.max(0, basePrincipal - c.remaining);
+          const pct = isClosed ? 100 : Math.min(99, Math.round((paid / basePrincipal) * 100));
+          const due = !isClosed ? dueInfo(c.nextDate) : null;
+          const remObj = formatWithBaseSub(c.remaining, curr);
+
+          return `
+            <div class="glass-panel rounded-[26px] p-5 flex flex-col justify-between gap-4 ${isClosed ? 'opacity-65' : ''}">
+              <div class="space-y-3">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-11 h-11 rounded-2xl flex items-center justify-center text-xl shrink-0 border" style="background:${kind.color}22;border-color:${kind.color}44">
+                      ${kind.icon}
+                    </div>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="text-base font-bold truncate">${escapeHtml(c.name)}</h3>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-900/10 dark:bg-white/10 text-slate-600 dark:text-slate-300">${c.rate}%</span>
+                        ${curr !== state.currency ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-700 dark:text-blue-300">${curr}</span>` : ''}
+                        ${isClosed ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400">Погашен</span>' : ''}
+                      </div>
+                      <p class="text-xs text-slate-500 dark:text-slate-400 truncate">${escapeHtml(kind.label)}${c.bank ? ' · ' + escapeHtml(c.bank) : ''}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button type="button" data-edit-credit="${c.id}" title="Редактировать" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-blue-600">
+                      <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button type="button" data-delete-credit="${c.id}" title="Удалить" class="glass-btn w-8 h-8 rounded-full flex items-center justify-center text-slate-500 hover:text-rose-600">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex items-baseline justify-between text-xs mb-1.5 tabular-nums flex-wrap gap-1">
+                    <span class="text-slate-500 dark:text-slate-400">Остаток: <strong class="text-sm text-slate-900 dark:text-white">${remObj.main}</strong> ${remObj.sub ? `<span class="text-[11px]">(${remObj.sub})</span>` : ''}</span>
+                    <span class="text-slate-500 dark:text-slate-400">Погашено ${pct}% из ${formatMoney(c.principal, curr)}</span>
+                  </div>
+                  <div class="h-2.5 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full transition-all duration-300 ${isClosed ? 'bg-emerald-500' : 'bg-blue-500'}" style="width:${pct}%"></div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                  <div class="glass-subcard rounded-2xl p-2.5 text-center">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Платёж/мес</div>
+                    <div class="text-sm font-bold tabular-nums mt-0.5">${formatMoney(sched.monthlyFirst, curr)}</div>
+                  </div>
+                  <div class="glass-subcard rounded-2xl p-2.5 text-center">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Осталось</div>
+                    <div class="text-sm font-bold tabular-nums mt-0.5">${isClosed ? '0 мес' : `${c.monthsLeft} мес`}</div>
+                  </div>
+                  <div class="glass-subcard rounded-2xl p-2.5 text-center">
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">След. платёж</div>
+                    <div class="text-xs font-bold mt-1 ${due ? due.cls : 'text-emerald-600'}">${isClosed ? 'Закрыт' : due.text}</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-white/30 dark:border-white/10">
+                ${!isClosed ? `
+                  <button type="button" data-pay-credit="${c.id}" class="glass-primary-btn px-3.5 py-1.5 rounded-full text-white text-xs font-semibold flex items-center gap-1">
+                    ✓ Внести платёж
+                  </button>
+                  <button type="button" data-prepay-credit="${c.id}" class="glass-btn px-3 py-1.5 rounded-full text-xs font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
+                    ⚡ Досрочно
+                  </button>
+                  <button type="button" data-schedule-credit="${c.id}" class="glass-btn px-3 py-1.5 rounded-full text-xs font-medium flex items-center gap-1 ml-auto">
+                    <i data-lucide="table" class="w-3.5 h-3.5"></i> График
+                  </button>
+                ` : '<span class="text-xs text-emerald-600 dark:text-emerald-400 font-semibold">Кредит полностью выплачен 🎉</span>'}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderPlanning() {
+        const periodTx = getFilteredTransactionsByPeriod(state.period);
+        const income = periodTx.filter(t => t.type === 'income').reduce((s, t) => s + convertAmount(t.amount, t.currency), 0);
+        document.getElementById('ruleIncomeBadge').textContent = `База дохода: ${formatMoney(income)}`;
+
+        const buckets = { needs: 0, wants: 0, savings: 0 };
+        periodTx.filter(t => t.type === 'expense').forEach(t => {
+          const cat = getCategoryById(t.categoryId);
+          const val = convertAmount(t.amount, t.currency);
+          if (cat.bucket === 'needs') buckets.needs += val;
+          else if (cat.bucket === 'savings') buckets.savings += val;
+          else buckets.wants += val;
+        });
+        const totalExp = buckets.needs + buckets.wants + buckets.savings;
+        const unspent = Math.max(0, income - totalExp);
+        const effectiveSavings = buckets.savings + unspent;
+
+        const ruleCards = [
+          { title: 'Обязательные нужды (50%)', desc: 'Жильё, продукты, транспорт, кредиты', actual: buckets.needs, target: income * 0.5, targetPct: 50, color: 'bg-blue-500', invertGood: false },
+          { title: 'Желания (30%)', desc: 'Кафе, развлечения, покупки, подписки', actual: buckets.wants, target: income * 0.3, targetPct: 30, color: 'bg-amber-500', invertGood: false },
+          { title: 'Сбережения и остаток (20%)', desc: 'Копилка, инвестиции и свободный остаток', actual: effectiveSavings, target: income * 0.2, targetPct: 20, color: 'bg-emerald-500', invertGood: true }
+        ];
+
+        document.getElementById('rule503020Grid').innerHTML = ruleCards.map(c => {
+          const pctOfIncome = income > 0 ? Math.round((c.actual / income) * 100) : 0;
+          const barWidth = c.target > 0 ? Math.min(100, Math.round((c.actual / c.target) * 100)) : 0;
+          const isGood = c.invertGood ? pctOfIncome >= c.targetPct : pctOfIncome <= c.targetPct;
+          const statusText = income === 0 ? 'Нет доходов' : isGood ? 'В норме' : (c.invertGood ? 'Ниже ориентира' : 'Превышение');
+          const statusCls = income === 0 ? 'bg-slate-500/15 text-slate-600 dark:text-slate-300' : isGood ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400' : 'bg-rose-500/15 text-rose-700 dark:text-rose-400';
+
+          return `
+            <div class="glass-subcard p-4 rounded-[20px] space-y-2.5">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-sm font-bold">${c.title}</div>
+                  <div class="text-xs text-slate-500 dark:text-slate-400">${c.desc}</div>
+                </div>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold shrink-0 ${statusCls}">${statusText}</span>
+              </div>
+              <div class="flex items-baseline justify-between pt-1 tabular-nums">
+                <span class="text-lg font-bold">${formatMoney(c.actual)}</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">${pctOfIncome}% (цель: ${formatMoney(c.target)})</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                <div class="h-full rounded-full ${c.color} transition-all duration-300" style="width:${barWidth}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const expByCat = {};
+        periodTx.filter(t => t.type === 'expense').forEach(t => {
+          expByCat[t.categoryId] = (expByCat[t.categoryId] || 0) + convertAmount(t.amount, t.currency);
+        });
+        const expCats = state.categories.filter(c => c.type === 'expense');
+        document.getElementById('limitsList').innerHTML = expCats.map(cat => {
+          const spent = expByCat[cat.id] || 0;
+          const limit = cat.limit || 0;
+          const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
+          const barW = limit > 0 ? Math.min(100, pct) : 0;
+          const barColor = pct > 100 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-sm">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${cat.color}"></span>
+                  <span class="font-medium truncate">${escapeHtml(cat.name)}</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0 tabular-nums">
+                  <span class="text-xs sm:text-sm font-semibold">${formatMoney(spent)}</span>
+                  <button type="button" data-edit-limit="${cat.id}" class="glass-btn text-xs px-2.5 py-0.5 rounded-full font-medium">
+                    ${limit > 0 ? `/ ${formatMoney(limit)}` : '+ Лимит'}
+                  </button>
+                </div>
+              </div>
+              <div class="h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                <div class="h-full rounded-full ${limit > 0 ? barColor : 'bg-slate-400/30'} transition-all duration-300" style="width:${limit > 0 ? barW : 0}%"></div>
+              </div>
+              ${limit > 0 && pct > 100 ? `<div class="text-[11px] font-medium text-rose-600 dark:text-rose-400">Превышение на ${formatMoney(spent - limit)} (${pct}%)</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        const activeSubs = state.subscriptions.filter(s => s.active);
+        const subTotal = activeSubs.reduce((s, x) => s + subMonthlyCostBase(x), 0);
+        document.getElementById('subsMonthlyTotal').textContent = `Активных подписок: ${formatMoney(subTotal)}/мес`;
+
+        const activeCreditsMonthly = state.credits
+          .filter(c => c.remaining > 0.5)
+          .reduce((sum, c) => sum + convertAmount(computeCreditSchedule(c.remaining, c.rate, c.monthsLeft, c.payType, c.nextDate).monthlyFirst, c.currency), 0);
+        document.getElementById('planCreditsSummary').textContent = `${formatMoney(activeCreditsMonthly)}/мес`;
+
+        const subsEl = document.getElementById('subsList');
+        if (activeSubs.length === 0) {
+          subsEl.innerHTML = '<p class="text-sm text-slate-500 dark:text-slate-400 py-6 text-center">Активных подписок пока нет</p>';
+        } else {
+          subsEl.innerHTML = activeSubs.slice(0, 4).map(sub => {
+            const cat = SUB_CATEGORIES[sub.category] || SUB_CATEGORIES.other;
+            return `
+              <div class="glass-subcard p-3 rounded-[18px] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="text-lg">${cat.icon}</span>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold truncate">${escapeHtml(sub.name)}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">${formatDateRu(sub.nextDate)}</div>
+                  </div>
+                </div>
+                <div class="text-sm font-bold tabular-nums shrink-0">${formatMoney(subMonthlyCostNative(sub), sub.currency)}/мес</div>
+              </div>
+            `;
+          }).join('');
+        }
+
+        const goalsEl = document.getElementById('goalsGrid');
+        if (state.goals.length === 0) {
+          goalsEl.innerHTML = '<p class="text-sm text-slate-500 dark:text-slate-400 col-span-full py-8 text-center">Добавьте первую финансовую цель, чтобы рассчитать план накоплений</p>';
+        } else {
+          const today = new Date(TODAY_ISO);
+          goalsEl.innerHTML = state.goals.map(g => {
+            const pct = g.target > 0 ? Math.min(100, Math.round((g.saved / g.target) * 100)) : 0;
+            const remaining = Math.max(0, g.target - g.saved);
+            const targetDate = new Date(g.deadline);
+            const monthsLeft = Math.max(1, Math.ceil((targetDate - today) / (1000 * 60 * 60 * 24 * 30.4)));
+            const perMonth = remaining > 0 ? Math.ceil(remaining / monthsLeft) : 0;
+            return `
+              <div class="glass-subcard p-4 rounded-[20px] flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 class="text-sm font-bold">${escapeHtml(g.name)}</h3>
+                      <p class="text-xs text-slate-500 dark:text-slate-400">Срок: ${formatDateRu(g.deadline)}</p>
+                    </div>
+                    <button type="button" data-delete-goal="${g.id}" title="Удалить цель" class="p-1 rounded-full text-slate-400 hover:text-rose-600">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                  <div class="mt-3 flex items-baseline justify-between tabular-nums">
+                    <span class="text-base font-bold text-blue-600 dark:text-blue-400">${formatMoney(g.saved)}</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">из ${formatMoney(g.target)} (${pct}%)</span>
+                  </div>
+                  <div class="mt-1.5 h-2 rounded-full bg-slate-900/10 dark:bg-white/10 overflow-hidden">
+                    <div class="h-full rounded-full bg-blue-500 transition-all duration-300" style="width:${pct}%"></div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-white/30 dark:border-white/10">
+                  <span class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    ${remaining > 0 ? `Откладывать: <strong class="text-slate-800 dark:text-slate-200">${formatMoney(perMonth)}/мес</strong>` : '<strong class="text-emerald-600">Цель достигнута!</strong>'}
+                  </span>
+                  <button type="button" data-topup-goal="${g.id}" class="px-3 py-1 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors shadow-sm">
+                    + Пополнить
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+
+      function populateCategorySelects() {
+        const filterSel = document.getElementById('txCategoryFilter');
+        const currentFilterVal = filterSel.value || 'all';
+        filterSel.innerHTML = '<option value="all" class="text-slate-900">Все категории</option>' +
+          state.categories.map(c => `<option value="${c.id}" class="text-slate-900">${escapeHtml(c.name)}</option>`).join('');
+        filterSel.value = state.categories.some(c => c.id === currentFilterVal) ? currentFilterVal : 'all';
+
+        const subFilterSel = document.getElementById('subCatFilter');
+        const curSubFilter = subFilterSel.value || 'all';
+        subFilterSel.innerHTML = '<option value="all" class="text-slate-900">Все категории</option>' +
+          Object.entries(SUB_CATEGORIES).map(([k, v]) => `<option value="${k}" class="text-slate-900">${v.icon} ${escapeHtml(v.label)}</option>`).join('');
+        subFilterSel.value = SUB_CATEGORIES[curSubFilter] ? curSubFilter : 'all';
+
+        const subModalSel = document.getElementById('subCategoryInput');
+        const curSubModal = subModalSel.value || 'media';
+        subModalSel.innerHTML = Object.entries(SUB_CATEGORIES)
+          .map(([k, v]) => `<option value="${k}" class="text-slate-900">${v.icon} ${escapeHtml(v.label)}</option>`).join('');
+        subModalSel.value = SUB_CATEGORIES[curSubModal] ? curSubModal : 'media';
+      }
+
+      function populateTxModalCategories(type, selectedId = null) {
+        const sel = document.getElementById('txCategoryInput');
+        const list = state.categories.filter(c => c.type === type);
+        sel.innerHTML = list.map(c => `<option value="${c.id}" class="text-slate-900">${escapeHtml(c.name)}</option>`).join('');
+        if (selectedId && list.some(c => c.id === selectedId)) sel.value = selectedId;
+      }
+
+      function setTxModalType(type, selectedCatId = null) {
+        document.getElementById('txTypeInput').value = type;
+        document.querySelectorAll('.tx-type-btn').forEach(btn => {
+          const active = btn.dataset.txType === type;
+          btn.className = active
+            ? `tx-type-btn py-2 rounded-full text-sm font-semibold shadow-sm transition-all ${type === 'expense' ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'}`
+            : 'tx-type-btn py-2 rounded-full text-sm font-semibold text-slate-600 dark:text-slate-300 transition-all';
+        });
+        populateTxModalCategories(type, selectedCatId);
+      }
+
+      function renderCategoriesModalList() {
+        const listEl = document.getElementById('categoriesList');
+        const bucketLabels = { needs: 'Нужды', wants: 'Желания', savings: 'Копилка', income: 'Доход' };
+        listEl.innerHTML = state.categories.map(c => `
+          <div class="glass-subcard flex items-center justify-between p-2.5 rounded-2xl">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="w-3 h-3 rounded-full shrink-0" style="background:${c.color}"></span>
+              <span class="text-sm font-medium truncate">${escapeHtml(c.name)}</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-900/10 dark:bg-white/10 text-slate-600 dark:text-slate-300">${bucketLabels[c.bucket] || c.type}</span>
+            </div>
+            <button type="button" data-delete-cat="${c.id}" class="p-1 text-slate-400 hover:text-rose-600" title="Удалить категорию">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function openAddTxModal(prefillAmount = '', prefillCurrency = null) {
+        document.getElementById('txModalTitle').textContent = 'Новая операция';
+        document.getElementById('txIdInput').value = '';
+        document.getElementById('txAmountInput').value = prefillAmount;
+        document.getElementById('txCurrencyInput').value = prefillCurrency && CURRENCIES[prefillCurrency] ? prefillCurrency : state.currency;
+        document.getElementById('txNoteInput').value = '';
+        document.getElementById('txDateInput').value = TODAY_ISO;
+        setTxModalType('expense');
+        updateTxConvertedHint();
+        openModal('txModal');
+      }
+
+      function openSubModal(editId = null) {
+        document.getElementById('subIdInput').value = editId || '';
+        if (editId) {
+          const s = state.subscriptions.find(x => x.id === editId);
+          if (!s) return;
+          document.getElementById('subModalTitle').textContent = 'Редактировать подписку';
+          document.getElementById('subNameInput').value = s.name;
+          document.getElementById('subAmountInput').value = s.amount;
+          document.getElementById('subCurrencyInput').value = s.currency || state.currency;
+          document.getElementById('subPeriodInput').value = s.period;
+          document.getElementById('subCategoryInput').value = s.category;
+          document.getElementById('subNextDateInput').value = s.nextDate;
+          document.getElementById('subTrialInput').checked = !!s.trial;
+          document.getElementById('subActiveInput').checked = !!s.active;
+          document.getElementById('subNotesInput').value = s.notes || '';
+        } else {
+          document.getElementById('subModalTitle').textContent = 'Новая подписка';
+          document.getElementById('subNameInput').value = '';
+          document.getElementById('subAmountInput').value = '';
+          document.getElementById('subCurrencyInput').value = state.currency;
+          document.getElementById('subPeriodInput').value = 'month';
+          document.getElementById('subCategoryInput').value = 'media';
+          document.getElementById('subNextDateInput').value = addDaysISO(TODAY_ISO, 30);
+          document.getElementById('subTrialInput').checked = false;
+          document.getElementById('subActiveInput').checked = true;
+          document.getElementById('subNotesInput').value = '';
+        }
+        openModal('subModal');
+      }
+
+      function openCreditModal(editId = null, prefill = null) {
+        document.getElementById('creditIdInput').value = editId || '';
+        if (editId) {
+          const c = state.credits.find(x => x.id === editId);
+          if (!c) return;
+          document.getElementById('creditModalTitle').textContent = 'Редактировать кредит';
+          document.getElementById('creditNameInput').value = c.name;
+          document.getElementById('creditKindInput').value = c.kind;
+          document.getElementById('creditPrincipalInput').value = c.principal;
+          document.getElementById('creditRemainingInput').value = c.remaining;
+          document.getElementById('creditCurrencyInput').value = c.currency || state.currency;
+          document.getElementById('creditRateInput').value = c.rate;
+          document.getElementById('creditMonthsInput').value = c.monthsLeft;
+          document.getElementById('creditPayTypeInput').value = c.payType;
+          document.getElementById('creditNextDateInput').value = c.nextDate;
+          document.getElementById('creditBankInput').value = c.bank || '';
+        } else {
+          document.getElementById('creditModalTitle').textContent = 'Новый кредит';
+          document.getElementById('creditNameInput').value = prefill ? 'Новый кредит' : '';
+          document.getElementById('creditKindInput').value = 'consumer';
+          document.getElementById('creditPrincipalInput').value = prefill ? prefill.principal : '';
+          document.getElementById('creditRemainingInput').value = prefill ? prefill.principal : '';
+          document.getElementById('creditCurrencyInput').value = prefill && prefill.currency ? prefill.currency : state.currency;
+          document.getElementById('creditRateInput').value = prefill ? prefill.rate : '';
+          document.getElementById('creditMonthsInput').value = prefill ? prefill.months : '24';
+          document.getElementById('creditPayTypeInput').value = prefill ? prefill.payType : 'annuity';
+          document.getElementById('creditNextDateInput').value = addMonthsISO(TODAY_ISO, 1);
+          document.getElementById('creditBankInput').value = '';
+        }
+        openModal('creditModal');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab;
+            saveState();
+            renderAll();
+          });
+        });
+
+        document.getElementById('goToAllTxBtn').addEventListener('click', () => { state.activeTab = 'transactions'; saveState(); renderAll(); });
+        document.getElementById('goToSubsTabBtn').addEventListener('click', () => { state.activeTab = 'subscriptions'; saveState(); renderAll(); });
+        document.getElementById('goToCreditsTabBtn').addEventListener('click', () => { state.activeTab = 'credits'; saveState(); renderAll(); });
+
+        document.getElementById('recentTxList').addEventListener('click', (e) => {
+          if (e.target.closest('[data-quick-add]')) openAddTxModal();
+        });
+
+        document.querySelectorAll('.period-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.period = btn.dataset.period;
+            saveState();
+            renderAll();
+          });
+        });
+
+        // Base Reporting Currency Change (converts totals, preserves each item's currency)
+        document.getElementById('currencySelect').addEventListener('change', (e) => {
+          state.currency = e.target.value;
+          saveState();
+          renderAll();
+          showToast(`Базовая валюта итогов: ${state.currency} (валюта операций сохранена)`, 'info');
+        });
+
+        // Converter Modal Events
+        document.getElementById('openConverterBtn').addEventListener('click', () => {
+          renderConverter();
+          openModal('converterModal');
+        });
+        const openConvFromTicker = () => { renderConverter(); openModal('converterModal'); };
+        document.getElementById('tickerConverterBtn').addEventListener('click', openConvFromTicker);
+        document.getElementById('ratesTickerViewport').addEventListener('click', openConvFromTicker);
+        document.getElementById('privacyToggleBtn').addEventListener('click', () => {
+          state.privacyMode = !state.privacyMode;
+          saveState();
+          applyPrivacyMode();
+          showToast(state.privacyMode ? 'Режим приватности включён — суммы скрыты' : 'Суммы снова видны', 'info');
+        });
+        ['convAmountInput', 'convFromSelect', 'convToSelect'].forEach(id => {
+          const el = document.getElementById(id);
+          el.addEventListener(id === 'convAmountInput' ? 'input' : 'change', renderConverter);
+        });
+        document.getElementById('convSwapBtn').addEventListener('click', () => {
+          const fromEl = document.getElementById('convFromSelect');
+          const toEl = document.getElementById('convToSelect');
+          const tmp = fromEl.value;
+          fromEl.value = toEl.value;
+          toEl.value = tmp;
+          renderConverter();
+        });
+        document.getElementById('refreshRatesBtn').addEventListener('click', fetchLiveRates);
+        document.getElementById('applyCustomRateBtn').addEventListener('click', () => {
+          const from = document.getElementById('convFromSelect').value;
+          const to = document.getElementById('convToSelect').value;
+          const customRate = parseFloat(document.getElementById('customRateInput').value);
+          if (!Number.isFinite(customRate) || customRate <= 0 || from === to) {
+            showToast('Введите корректный курс', 'error');
+            return;
+          }
+          const rFrom = state.rates[from] || DEFAULT_RATES_TO_USD[from] || 1;
+          state.rates[to] = rFrom * customRate;
+          state.ratesUpdated = 'задан вручную';
+          saveState();
+          renderAll();
+          showToast(`Курс 1 ${from} = ${customRate} ${to} сохранён`);
+        });
+        document.getElementById('convCreateTxBtn').addEventListener('click', () => {
+          const amt = parseFloat(document.getElementById('convAmountInput').value) || '';
+          const from = document.getElementById('convFromSelect').value;
+          closeModal('converterModal');
+          openAddTxModal(amt, from);
+        });
+
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          renderAll();
+        });
+
+        document.querySelectorAll('[data-close-modal]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.closeModal));
+        });
+        document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
+          backdrop.addEventListener('click', (e) => {
+            if (e.target === backdrop) backdrop.classList.add('hidden');
+          });
+        });
+
+        document.getElementById('openAddTxBtn').addEventListener('click', () => openAddTxModal());
+        document.getElementById('openAddTxBtn2').addEventListener('click', () => openAddTxModal());
+        document.getElementById('txAmountInput').addEventListener('input', updateTxConvertedHint);
+        document.getElementById('txCurrencyInput').addEventListener('change', updateTxConvertedHint);
+
+        document.querySelectorAll('.tx-type-btn').forEach(btn => {
+          btn.addEventListener('click', () => setTxModalType(btn.dataset.txType));
+        });
+
+        // Save Transaction
+        document.getElementById('txForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('txIdInput').value;
+          const type = document.getElementById('txTypeInput').value;
+          const amount = parseFloat(document.getElementById('txAmountInput').value);
+          const currency = document.getElementById('txCurrencyInput').value || state.currency;
+          const categoryId = document.getElementById('txCategoryInput').value;
+          const date = document.getElementById('txDateInput').value;
+          const note = document.getElementById('txNoteInput').value.trim();
+
+          if (!Number.isFinite(amount) || amount <= 0) {
+            showToast('Введите корректную сумму', 'error');
+            return;
+          }
+          if (id) {
+            const idx = state.transactions.findIndex(t => t.id === id);
+            if (idx !== -1) {
+              state.transactions[idx] = { id, type, amount, currency, categoryId, date, note };
+              showToast('Операция обновлена');
+            }
+          } else {
+            state.transactions.unshift({ id: uid('t'), type, amount, currency, categoryId, date, note });
+            showToast(`Добавлено: ${formatMoney(amount, currency)}`);
+          }
+          saveState();
+          closeModal('txModal');
+          renderAll();
+        });
+
+        ['txSearchInput', 'txTypeFilter', 'txCategoryFilter', 'txSortSelect'].forEach(id => {
+          const el = document.getElementById(id);
+          el.addEventListener(id === 'txSearchInput' ? 'input' : 'change', renderTransactionsTable);
+        });
+
+        document.getElementById('txTableBody').addEventListener('click', (e) => {
+          const editBtn = e.target.closest('[data-edit-tx]');
+          if (editBtn) {
+            const tx = state.transactions.find(t => t.id === editBtn.dataset.editTx);
+            if (!tx) return;
+            document.getElementById('txModalTitle').textContent = 'Редактировать операцию';
+            document.getElementById('txIdInput').value = tx.id;
+            document.getElementById('txAmountInput').value = tx.amount;
+            document.getElementById('txCurrencyInput').value = tx.currency || state.currency;
+            document.getElementById('txDateInput').value = tx.date;
+            document.getElementById('txNoteInput').value = tx.note || '';
+            setTxModalType(tx.type, tx.categoryId);
+            updateTxConvertedHint();
+            openModal('txModal');
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-tx]');
+          if (delBtn) {
+            state.transactions = state.transactions.filter(t => t.id !== delBtn.dataset.deleteTx);
+            saveState();
+            renderAll();
+            showToast('Операция удалена', 'info');
+          }
+        });
+
+        // Categories
+        document.getElementById('openCategoryModalBtn').addEventListener('click', () => {
+          renderCategoriesModalList();
+          openModal('categoryModal');
+        });
+        document.getElementById('catTypeInput').addEventListener('change', (e) => {
+          document.getElementById('catBucketInput').disabled = e.target.value === 'income';
+        });
+        document.getElementById('categoryForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('catNameInput').value.trim();
+          const type = document.getElementById('catTypeInput').value;
+          const bucket = type === 'income' ? 'income' : document.getElementById('catBucketInput').value;
+          if (!name) return;
+          const color = PALETTE[state.categories.length % PALETTE.length];
+          state.categories.push({ id: uid('cat'), name, type, color, bucket, limit: 0 });
+          document.getElementById('catNameInput').value = '';
+          saveState();
+          renderCategoriesModalList();
+          renderAll();
+          showToast('Категория добавлена');
+        });
+        document.getElementById('categoriesList').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-delete-cat]');
+          if (!delBtn) return;
+          if (state.categories.length <= 2) {
+            showToast('Нельзя удалить все категории', 'error');
+            return;
+          }
+          state.categories = state.categories.filter(c => c.id !== delBtn.dataset.deleteCat);
+          saveState();
+          renderCategoriesModalList();
+          renderAll();
+          showToast('Категория удалена', 'info');
+        });
+
+        // Limits
+        document.getElementById('limitsList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-edit-limit]');
+          if (!btn) return;
+          const cat = getCategoryById(btn.dataset.editLimit);
+          document.getElementById('limitModalTitle').textContent = `Лимит: ${cat.name}`;
+          document.getElementById('limitCatId').value = cat.id;
+          document.getElementById('limitAmountInput').value = cat.limit || 0;
+          openModal('limitModal');
+        });
+        document.getElementById('limitForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const cid = document.getElementById('limitCatId').value;
+          const val = parseFloat(document.getElementById('limitAmountInput').value) || 0;
+          const cat = state.categories.find(c => c.id === cid);
+          if (cat) {
+            cat.limit = Math.max(0, val);
+            saveState();
+            closeModal('limitModal');
+            renderAll();
+            showToast('Лимит сохранён');
+          }
+        });
+
+        // Subscriptions
+        ['openSubModalBtn', 'openSubModalBtnMain', 'subEmptyAddBtn'].forEach(id => {
+          document.getElementById(id).addEventListener('click', () => openSubModal());
+        });
+        ['subSearchInput', 'subCatFilter', 'subStatusFilter'].forEach(id => {
+          const el = document.getElementById(id);
+          el.addEventListener(id === 'subSearchInput' ? 'input' : 'change', renderSubscriptionsView);
+        });
+        document.getElementById('subForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('subIdInput').value;
+          const data = {
+            name: document.getElementById('subNameInput').value.trim(),
+            amount: parseFloat(document.getElementById('subAmountInput').value) || 0,
+            currency: document.getElementById('subCurrencyInput').value || state.currency,
+            period: document.getElementById('subPeriodInput').value,
+            category: document.getElementById('subCategoryInput').value,
+            nextDate: document.getElementById('subNextDateInput').value,
+            trial: document.getElementById('subTrialInput').checked,
+            active: document.getElementById('subActiveInput').checked,
+            notes: document.getElementById('subNotesInput').value.trim()
+          };
+          if (!data.name) return;
+          if (id) {
+            const existing = state.subscriptions.find(s => s.id === id);
+            if (existing) Object.assign(existing, data);
+            showToast('Подписка обновлена');
+          } else {
+            state.subscriptions.push({ id: uid('s'), ...data });
+            showToast('Подписка добавлена');
+          }
+          saveState();
+          closeModal('subModal');
+          renderAll();
+        });
+        document.getElementById('subCardsList').addEventListener('click', (e) => {
+          const chargeBtn = e.target.closest('[data-charge-sub]');
+          if (chargeBtn) {
+            const s = state.subscriptions.find(x => x.id === chargeBtn.dataset.chargeSub);
+            if (!s) return;
+            s.nextDate = nextSubDate(s);
+            if (s.trial) s.trial = false;
+            state.transactions.unshift({
+              id: uid('t'),
+              type: 'expense',
+              amount: s.amount,
+              currency: s.currency || state.currency,
+              categoryId: 'cat_fun',
+              date: TODAY_ISO,
+              note: `Подписка: ${s.name}`
+            });
+            saveState();
+            renderAll();
+            showToast(`Списано: ${s.name} (${formatMoney(s.amount, s.currency)})`);
+            return;
+          }
+          const toggleBtn = e.target.closest('[data-toggle-sub]');
+          if (toggleBtn) {
+            const s = state.subscriptions.find(x => x.id === toggleBtn.dataset.toggleSub);
+            if (!s) return;
+            s.active = !s.active;
+            saveState();
+            renderAll();
+            showToast(s.active ? 'Подписка возобновлена' : 'Подписка на паузе', 'info');
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-sub]');
+          if (delBtn) {
+            state.subscriptions = state.subscriptions.filter(x => x.id !== delBtn.dataset.deleteSub);
+            saveState();
+            renderAll();
+            showToast('Подписка удалена', 'info');
+            return;
+          }
+          const editEl = e.target.closest('[data-edit-sub]');
+          if (editEl) openSubModal(editEl.dataset.editSub);
+        });
+        document.getElementById('subExportBtn').addEventListener('click', () => {
+          downloadFile(`finplan-subs-${TODAY_ISO}.json`, JSON.stringify(state.subscriptions, null, 2), 'application/json');
+          showToast('Подписки экспортированы в JSON');
+        });
+        document.getElementById('subImportInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const data = JSON.parse(reader.result);
+              if (!Array.isArray(data)) throw new Error('Invalid array');
+              const imported = data.filter(s => s && s.name).map(s => normalizeSub(s, state.currency));
+              state.subscriptions = [...state.subscriptions, ...imported];
+              saveState();
+              renderAll();
+              showToast(`Импортировано подписок: ${imported.length}`);
+            } catch {
+              showToast('Ошибка чтения JSON подписок', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Credits
+        ['calcAmount', 'calcCurrency', 'calcRate', 'calcMonths', 'calcType'].forEach(id => {
+          const el = document.getElementById(id);
+          el.addEventListener((id === 'calcType' || id === 'calcCurrency') ? 'change' : 'input', renderCreditCalculator);
+        });
+        document.getElementById('calcAddToCreditsBtn').addEventListener('click', () => {
+          openCreditModal(null, {
+            principal: parseFloat(document.getElementById('calcAmount').value) || 0,
+            currency: document.getElementById('calcCurrency').value || state.currency,
+            rate: parseFloat(document.getElementById('calcRate').value) || 0,
+            months: parseInt(document.getElementById('calcMonths').value, 10) || 12,
+            payType: document.getElementById('calcType').value
+          });
+        });
+        document.getElementById('openCreditModalBtn').addEventListener('click', () => openCreditModal());
+        document.getElementById('creditsEmptyAddBtn').addEventListener('click', () => openCreditModal());
+
+        document.getElementById('creditForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('creditIdInput').value;
+          const data = {
+            name: document.getElementById('creditNameInput').value.trim(),
+            kind: document.getElementById('creditKindInput').value,
+            principal: parseFloat(document.getElementById('creditPrincipalInput').value) || 0,
+            remaining: parseFloat(document.getElementById('creditRemainingInput').value) || 0,
+            currency: document.getElementById('creditCurrencyInput').value || state.currency,
+            rate: parseFloat(document.getElementById('creditRateInput').value) || 0,
+            monthsLeft: Math.max(1, parseInt(document.getElementById('creditMonthsInput').value, 10) || 1),
+            payType: document.getElementById('creditPayTypeInput').value,
+            nextDate: document.getElementById('creditNextDateInput').value,
+            bank: document.getElementById('creditBankInput').value.trim()
+          };
+          if (!data.name || data.principal <= 0) return;
+          if (id) {
+            const existing = state.credits.find(c => c.id === id);
+            if (existing) Object.assign(existing, data);
+            showToast('Кредит обновлён');
+          } else {
+            state.credits.push({ id: uid('cr'), ...data });
+            showToast('Кредит добавлен');
+          }
+          saveState();
+          closeModal('creditModal');
+          renderAll();
+        });
+
+        document.getElementById('creditsList').addEventListener('click', (e) => {
+          const payBtn = e.target.closest('[data-pay-credit]');
+          if (payBtn) {
+            const c = state.credits.find(x => x.id === payBtn.dataset.payCredit);
+            if (!c || c.remaining <= 0) return;
+            const curr = c.currency || state.currency;
+            const sched = computeCreditSchedule(c.remaining, c.rate, c.monthsLeft, c.payType, c.nextDate);
+            const firstRow = sched.rows[0];
+            if (!firstRow) return;
+            c.remaining = Math.max(0, Math.round(firstRow.balance * 100) / 100);
+            c.monthsLeft = Math.max(0, c.monthsLeft - 1);
+            c.nextDate = addMonthsISO(c.nextDate, 1);
+            state.transactions.unshift({
+              id: uid('t'),
+              type: 'expense',
+              amount: Math.round(firstRow.payment * 100) / 100,
+              currency: curr,
+              categoryId: 'cat_credit',
+              date: TODAY_ISO,
+              note: `Платёж по кредиту: ${c.name}`
+            });
+            saveState();
+            renderAll();
+            showToast(`Внесён платёж ${formatMoney(firstRow.payment, curr)} по «${c.name}»`);
+            return;
+          }
+          const prepayBtn = e.target.closest('[data-prepay-credit]');
+          if (prepayBtn) {
+            const c = state.credits.find(x => x.id === prepayBtn.dataset.prepayCredit);
+            if (!c) return;
+            document.getElementById('prepayModalTitle').textContent = `Досрочно (${c.currency || state.currency}): ${c.name}`;
+            document.getElementById('prepayCreditId').value = c.id;
+            document.getElementById('prepayAmountInput').value = '';
+            document.getElementById('prepayLogTxInput').checked = true;
+            openModal('prepayModal');
+            return;
+          }
+          const schedBtn = e.target.closest('[data-schedule-credit]');
+          if (schedBtn) {
+            const c = state.credits.find(x => x.id === schedBtn.dataset.scheduleCredit);
+            if (!c) return;
+            const curr = c.currency || state.currency;
+            const sched = computeCreditSchedule(c.remaining, c.rate, c.monthsLeft, c.payType, c.nextDate);
+            document.getElementById('scheduleModalTitle').textContent = `График: ${c.name}`;
+            document.getElementById('scheduleModalSub').textContent = `Остаток ${formatMoney(c.remaining, curr)} · ${c.rate}% · Переплата ${formatMoney(sched.totalInterest, curr)}`;
+            document.getElementById('scheduleTableBody').innerHTML = sched.rows.map(r => `
+              <tr class="hover:bg-white/30 dark:hover:bg-white/5">
+                <td class="py-2 px-3 text-slate-500">${r.num}</td>
+                <td class="py-2 px-3 whitespace-nowrap">${formatDateRu(r.date)}</td>
+                <td class="py-2 px-3 text-right font-bold">${formatMoney(r.payment, curr)}</td>
+                <td class="py-2 px-3 text-right text-emerald-600 dark:text-emerald-400">${formatMoney(r.principal, curr)}</td>
+                <td class="py-2 px-3 text-right text-rose-600 dark:text-rose-400">${formatMoney(r.interest, curr)}</td>
+                <td class="py-2 px-3 text-right font-medium">${formatMoney(r.balance, curr)}</td>
+              </tr>
+            `).join('');
+            openModal('scheduleModal');
+            return;
+          }
+          const editBtn = e.target.closest('[data-edit-credit]');
+          if (editBtn) { openCreditModal(editBtn.dataset.editCredit); return; }
+          const delBtn = e.target.closest('[data-delete-credit]');
+          if (delBtn) {
+            state.credits = state.credits.filter(x => x.id !== delBtn.dataset.deleteCredit);
+            saveState();
+            renderAll();
+            showToast('Кредит удалён', 'info');
+          }
+        });
+
+        document.getElementById('prepayForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const cid = document.getElementById('prepayCreditId').value;
+          const amt = parseFloat(document.getElementById('prepayAmountInput').value) || 0;
+          const logTx = document.getElementById('prepayLogTxInput').checked;
+          const c = state.credits.find(x => x.id === cid);
+          if (!c || amt <= 0) return;
+          const curr = c.currency || state.currency;
+          const actual = Math.min(c.remaining, amt);
+          c.remaining = Math.max(0, Math.round((c.remaining - actual) * 100) / 100);
+          if (logTx) {
+            state.transactions.unshift({
+              id: uid('t'),
+              type: 'expense',
+              amount: actual,
+              currency: curr,
+              categoryId: 'cat_credit',
+              date: TODAY_ISO,
+              note: `Досрочное погашение: ${c.name}`
+            });
+          }
+          saveState();
+          closeModal('prepayModal');
+          renderAll();
+          showToast(`Досрочно погашено ${formatMoney(actual, curr)}`);
+        });
+
+        // Goals
+        document.getElementById('openGoalModalBtn').addEventListener('click', () => {
+          document.getElementById('goalNameInput').value = '';
+          document.getElementById('goalTargetInput').value = '';
+          document.getElementById('goalSavedInput').value = '0';
+          document.getElementById('goalDeadlineInput').value = '2027-06-01';
+          openModal('goalModal');
+        });
+        document.getElementById('goalForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = document.getElementById('goalNameInput').value.trim();
+          const target = parseFloat(document.getElementById('goalTargetInput').value);
+          const saved = parseFloat(document.getElementById('goalSavedInput').value) || 0;
+          const deadline = document.getElementById('goalDeadlineInput').value;
+          if (!name || !Number.isFinite(target) || target <= 0) return;
+          state.goals.push({ id: uid('g'), name, target, saved: Math.max(0, saved), deadline });
+          saveState();
+          closeModal('goalModal');
+          renderAll();
+          showToast('Цель создана');
+        });
+        document.getElementById('goalsGrid').addEventListener('click', (e) => {
+          const topBtn = e.target.closest('[data-topup-goal]');
+          if (topBtn) {
+            const goal = state.goals.find(g => g.id === topBtn.dataset.topupGoal);
+            if (!goal) return;
+            document.getElementById('topUpModalTitle').textContent = `Пополнить: ${goal.name}`;
+            document.getElementById('topUpGoalId').value = goal.id;
+            document.getElementById('topUpAmountInput').value = '';
+            openModal('topUpModal');
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-goal]');
+          if (delBtn) {
+            state.goals = state.goals.filter(g => g.id !== delBtn.dataset.deleteGoal);
+            saveState();
+            renderAll();
+            showToast('Цель удалена', 'info');
+          }
+        });
+        document.getElementById('topUpForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const gid = document.getElementById('topUpGoalId').value;
+          const amt = parseFloat(document.getElementById('topUpAmountInput').value);
+          const goal = state.goals.find(g => g.id === gid);
+          if (goal && Number.isFinite(amt) && amt > 0) {
+            goal.saved += amt;
+            saveState();
+            closeModal('topUpModal');
+            renderAll();
+            showToast(`Цель «${goal.name}» пополнена на ${formatMoney(amt)}`);
+          }
+        });
+
+        // Data Modal
+        document.getElementById('openDataModalBtn').addEventListener('click', () => {
+          document.getElementById('clearConfirmBox').classList.add('hidden');
+          openModal('dataModal');
+        });
+        document.getElementById('exportCsvBtn').addEventListener('click', () => {
+          const header = ['Дата', 'Тип', 'Категория', 'Сумма', 'Валюта', 'В базовой валюте', 'Описание'];
+          const rows = state.transactions.map(t => {
+            const cat = getCategoryById(t.categoryId);
+            const curr = t.currency || state.currency;
+            const inBase = Math.round(convertAmount(t.amount, curr) * 100) / 100;
+            return [
+              t.date,
+              t.type === 'income' ? 'Доход' : 'Расход',
+              `"${cat.name.replace(/"/g, '""')}"`,
+              t.amount,
+              curr,
+              inBase,
+              `"${(t.note || '').replace(/"/g, '""')}"`
+            ].join(',');
+          });
+          const csv = '\uFEFF' + [header.join(','), ...rows].join('\n');
+          downloadFile('finplan_budget.csv', csv, 'text/csv;charset=utf-8;');
+          showToast('Файл CSV скачан');
+        });
+        document.getElementById('exportJsonBtn').addEventListener('click', () => {
+          downloadFile('finplan_backup.json', JSON.stringify(state, null, 2), 'application/json');
+          showToast('Резервная копия JSON скачана');
+        });
+        document.getElementById('importJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (!parsed || !Array.isArray(parsed.transactions) || !Array.isArray(parsed.categories)) {
+                throw new Error('Неверный формат');
+              }
+              const baseCurr = CURRENCIES[parsed.currency] ? parsed.currency : state.currency;
+              parsed.currency = baseCurr;
+              parsed.rates = { ...DEFAULT_RATES_TO_USD, ...(parsed.rates || {}) };
+              if (!Array.isArray(parsed.credits)) parsed.credits = [];
+              if (!Array.isArray(parsed.subscriptions)) parsed.subscriptions = [];
+              parsed.transactions = parsed.transactions.map(t => ({ ...t, currency: CURRENCIES[t.currency] ? t.currency : baseCurr }));
+              parsed.subscriptions = parsed.subscriptions.map(s => normalizeSub(s, baseCurr));
+              parsed.credits = parsed.credits.map(c => ({ ...c, currency: CURRENCIES[c.currency] ? c.currency : baseCurr }));
+              state = parsed;
+              saveState();
+              closeModal('dataModal');
+              renderAll();
+              showToast('Данные успешно импортированы');
+            } catch {
+              showToast('Ошибка чтения JSON файла', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+        document.getElementById('loadDemoBtn').addEventListener('click', () => {
+          state = getDemoState();
+          saveState();
+          closeModal('dataModal');
+          renderAll();
+          showToast('Пример данных загружен', 'info');
+        });
+        document.getElementById('clearAllDataBtn').addEventListener('click', () => {
+          document.getElementById('clearConfirmBox').classList.remove('hidden');
+        });
+        document.getElementById('cancelClearBtn').addEventListener('click', () => {
+          document.getElementById('clearConfirmBox').classList.add('hidden');
+        });
+        document.getElementById('confirmClearBtn').addEventListener('click', () => {
+          state.transactions = [];
+          state.subscriptions = [];
+          state.credits = [];
+          state.goals = [];
+          saveState();
+          document.getElementById('clearConfirmBox').classList.add('hidden');
+          closeModal('dataModal');
+          renderAll();
+          showToast('Все данные очищены', 'info');
+        });
+      }
+
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        renderAll();
+        startLiveClock();
+      });
+    })();
+  </script>
+</body>
+</html>
